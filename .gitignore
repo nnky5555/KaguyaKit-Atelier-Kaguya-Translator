@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.spec
+.app_profile/
+.kaguya_state.json
+*.exe
+*.zip
+*_汉化工程/
+*_L10n_Project/

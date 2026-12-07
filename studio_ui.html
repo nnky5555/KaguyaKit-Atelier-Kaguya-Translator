@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>KaguyaKit v1.01 · 竹子社汉化工作台</title>
+<style>
+  :root {
+    --bg: #f6f8fb;
+    --card: #ffffff;
+    --subbar: #fafbfc;
+    --th-bg: #f8fafc;
+    --hover: #f9fafb;
+    --edit-bg: #eff6ff;
+    --border: #e5e7eb;
+    --row-border: #f1f5f9;
+    --text: #1f2937;
+    --text-strong: #111827;
+    --muted: #6b7280;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --soft-bg: #eff6ff;
+    --soft-fg: #1d4ed8;
+    --soft-bd: #bfdbfe;
+    --soft-hover: #dbeafe;
+    --btn-hover: #f3f4f6;
+    --pill-active-bg: #e0e7ff;
+    --pill-active-fg: #1d4ed8;
+    --chip-bg: #f3f4f6;
+    --chip-hover: #e5e7eb;
+    --pbar-bg: #e5e7eb;
+    --green: #15803d;
+    --green-bg: #ecfdf5;
+    --amber: #b45309;
+    --amber-bg: #fffbeb;
+    --danger: #b91c1c;
+    --esc-bg: #e0f2fe;
+    --esc-fg: #0369a1;
+    --ph-bg: #f3e8ff;
+    --ph-fg: #7e22ce;
+    --kind-name-bg: #fef3c7;
+    --kind-name-fg: #92400e;
+    --kind-sel-bg: #fce7f3;
+    --kind-sel-fg: #9d174d;
+    --kind-msg-bg: #f1f5f9;
+    --kind-msg-fg: #64748b;
+    --empty-text: #cbd5e1;
+    --input-bg: #ffffff;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+    --log-bg: #f8fafc;
+    --shadow: rgba(0,0,0,.09);
+  }
+  html[data-theme="dark"] {
+    --bg: #0b1120;
+    --card: #111827;
+    --subbar: #0f172a;
+    --th-bg: #162033;
+    --hover: #1a2436;
+    --edit-bg: #172554;
+    --border: #263248;
+    --row-border: #1e293b;
+    --text: #e2e8f0;
+    --text-strong: #f8fafc;
+    --muted: #94a3b8;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --soft-bg: #1e293b;
+    --soft-fg: #93c5fd;
+    --soft-bd: #334155;
+    --soft-hover: #293548;
+    --btn-hover: #1e293b;
+    --pill-active-bg: #1e3a8a;
+    --pill-active-fg: #bfdbfe;
+    --chip-bg: #1e293b;
+    --chip-hover: #334155;
+    --pbar-bg: #263248;
+    --green: #4ade80;
+    --green-bg: #052e16;
+    --amber: #fbbf24;
+    --amber-bg: #451a03;
+    --danger: #f87171;
+    --esc-bg: #0c4a6e;
+    --esc-fg: #7dd3fc;
+    --ph-bg: #3b0764;
+    --ph-fg: #d8b4fe;
+    --kind-name-bg: #451a03;
+    --kind-name-fg: #fcd34d;
+    --kind-sel-bg: #500724;
+    --kind-sel-fg: #f9a8d4;
+    --kind-msg-bg: #1e293b;
+    --kind-msg-fg: #94a3b8;
+    --empty-text: #475569;
+    --input-bg: #0f172a;
+    --code-bg: #020617;
+    --code-fg: #e2e8f0;
+    --log-bg: #0f172a;
+    --shadow: rgba(0,0,0,.45);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: "Microsoft YaHei UI", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 13.5px; color: var(--text); background: var(--bg);
+    overflow: hidden;
+  }
+  .app { display: flex; flex-direction: column; height: 100vh; }
+
+  /* 顶部主工具栏 */
+  .topbar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 14px; background: var(--card); border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .brand { font-weight: 700; font-size: 15px; color: var(--text-strong); margin-right: 4px; letter-spacing: -0.2px; }
+  .brand-ver { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+  .target-select {
+    flex: 1; min-width: 180px; max-width: 340px; height: 32px;
+    border: 1px solid var(--border); border-radius: 6px; padding: 0 8px;
+    background: var(--input-bg); color: var(--text); font-size: 13px;
+  }
+  .spacer { flex: 1; }
+  .btn {
+    height: 32px; padding: 0 11px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); font-size: 13px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    transition: background .12s, border-color .12s;
+  }
+  .btn:hover:not(:disabled) { background: var(--btn-hover); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+  .btn-soft { background: var(--soft-bg); color: var(--soft-fg); border-color: var(--soft-bd); }
+  .btn-soft:hover:not(:disabled) { background: var(--soft-hover); }
+  .btn-danger { color: var(--danger); }
+  .btn-sm { height: 26px; padding: 0 8px; font-size: 12px; }
+
+  /* 下拉菜单 */
+  .menu-wrap { position: relative; display: inline-block; }
+  .dropdown {
+    position: absolute; right: 0; top: 36px; min-width: 185px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: 0 10px 25px var(--shadow); padding: 4px; z-index: 60; display: none;
+  }
+  .dropdown.open { display: block; }
+  .dropdown button {
+    width: 100%; text-align: left; background: none; border: none; border-radius: 5px;
+    padding: 7px 10px; font-size: 13px; cursor: pointer; color: var(--text); display: block;
+  }
+  .dropdown button:hover { background: var(--btn-hover); }
+  .dropdown button.btn-danger { color: var(--danger); }
+  .dropdown .sep { height: 1px; background: var(--border); margin: 4px 0; }
+
+  /* 第二栏：检索、筛选与进度 */
+  .subbar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 7px 14px; background: var(--subbar); border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .search-input {
+    width: 260px; height: 30px; padding: 0 10px; border: 1px solid var(--border);
+    border-radius: 6px; font-size: 13px; background: var(--input-bg); color: var(--text); outline: none;
+  }
+  .search-input:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(37,99,235,.18); }
+  .pills { display: flex; gap: 4px; }
+  .pill {
+    height: 28px; padding: 0 10px; border-radius: 99px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer;
+  }
+  .pill:hover { background: var(--btn-hover); color: var(--text); }
+  .pill.active { background: var(--pill-active-bg); color: var(--pill-active-fg); font-weight: 600; }
+
+  .progress-box { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 12.5px; color: var(--muted); }
+  .pbar { width: 110px; height: 7px; background: var(--pbar-bg); border-radius: 99px; overflow: hidden; }
+  .pbar > i { display: block; height: 100%; background: #10b981; width: 0%; transition: width .25s; }
+  .mcp-dot { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--green); background: var(--green-bg); padding: 2px 8px; border-radius: 99px; }
+  .mcp-dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+  .author-chip {
+    display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text);
+    background: var(--chip-bg); border: 1px solid var(--border); padding: 2px 9px; border-radius: 99px;
+    cursor: pointer; transition: background .12s;
+  }
+  .author-chip:hover { background: var(--chip-hover); }
+
+  /* 表格主区域 */
+  .table-wrap { flex: 1; overflow-y: auto; background: var(--card); position: relative; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  thead th {
+    position: sticky; top: 0; z-index: 10; background: var(--th-bg);
+    border-bottom: 1px solid var(--border); text-align: left;
+    padding: 8px 10px; font-size: 12.5px; font-weight: 600; color: var(--muted);
+  }
+  tbody td {
+    border-bottom: 1px solid var(--row-border); padding: 8px 10px; vertical-align: top;
+    line-height: 1.55; word-break: break-word;
+  }
+  tbody tr:hover { background: var(--hover); }
+  tbody tr.editing { background: var(--edit-bg); }
+
+  .col-id { width: 108px; }
+  .col-jp { width: 42%; }
+  .col-cn { width: auto; }
+  .col-st { width: 76px; text-align: center; }
+
+  .id-text { font-family: Consolas, monospace; font-size: 12px; color: var(--muted); display: block; }
+  .kind-tag {
+    display: inline-block; margin-top: 3px; padding: 1px 5px; border-radius: 4px;
+    font-size: 11px; font-weight: 600;
+  }
+  .kind-NAME { background: var(--kind-name-bg); color: var(--kind-name-fg); }
+  .kind-SEL { background: var(--kind-sel-bg); color: var(--kind-sel-fg); }
+  .kind-MSG { background: var(--kind-msg-bg); color: var(--kind-msg-fg); }
+
+  /* 转义符与占位符彩色标签 */
+  .tok-esc {
+    display: inline-block; padding: 0 4px; margin: 0 1px; border-radius: 3px;
+    background: var(--esc-bg); color: var(--esc-fg); font-family: Consolas, monospace;
+    font-size: 11.5px; font-weight: 600;
+  }
+  .tok-ph {
+    display: inline-block; padding: 0 5px; margin: 0 1px; border-radius: 3px;
+    background: var(--ph-bg); color: var(--ph-fg); font-size: 11.5px; font-weight: 600;
+  }
+
+  .cn-cell { cursor: text; min-height: 22px; border-radius: 4px; padding: 2px 4px; margin: -2px -4px; }
+  .cn-cell:hover { background: var(--btn-hover); }
+  .cn-empty { color: var(--empty-text); font-style: italic; font-size: 12.5px; }
+
+  .inline-editor textarea {
+    width: 100%; min-height: 58px; padding: 6px 8px; border: 1.5px solid var(--primary);
+    border-radius: 6px; font-family: inherit; font-size: 13.5px; line-height: 1.5;
+    resize: vertical; outline: none; background: var(--input-bg); color: var(--text);
+  }
+  .inline-tools { display: flex; align-items: center; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
+  .inline-hint { margin-left: auto; font-size: 11.5px; color: var(--muted); }
+
+  .st-badge {
+    display: inline-block; padding: 2px 7px; border-radius: 99px; font-size: 11.5px; font-weight: 500;
+  }
+  .st-ok { background: var(--green-bg); color: var(--green); }
+  .st-empty { background: var(--chip-bg); color: var(--muted); }
+  .st-warn { background: var(--amber-bg); color: var(--amber); cursor: help; }
+
+  /* 空状态引导 */
+  .empty-state {
+    height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: var(--muted); gap: 10px; padding: 30px; text-align: center;
+  }
+  .empty-state h2 { margin: 0; font-size: 18px; color: var(--text-strong); }
+  .empty-state p { margin: 0; max-width: 460px; line-height: 1.6; }
+
+  /* 底部分页栏 */
+  .footer {
+    display: flex; align-items: center; gap: 10px; padding: 7px 14px;
+    background: var(--card); border-top: 1px solid var(--border);
+    font-size: 12.5px; color: var(--muted); flex-shrink: 0;
+  }
+  .page-jump {
+    width: 54px; height: 26px; border: 1px solid var(--border); border-radius: 5px;
+    text-align: center; font-size: 12.5px; background: var(--input-bg); color: var(--text);
+  }
+
+  /* 简洁弹窗 */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(15,23,42,.52);
+    display: none; align-items: center; justify-content: center; z-index: 100;
+  }
+  .modal-mask.open { display: flex; }
+  .modal {
+    width: 560px; max-width: 92vw; max-height: 84vh; overflow-y: auto;
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 18px 20px; box-shadow: 0 20px 50px rgba(0,0,0,.3);
+  }
+  .modal h3 { margin: 0 0 10px; font-size: 16px; color: var(--text-strong); }
+  .modal p { margin: 0 0 10px; color: var(--muted); line-height: 1.6; font-size: 13px; }
+  .code-box {
+    background: var(--code-bg); color: var(--code-fg); border-radius: 8px; padding: 10px 12px;
+    font-family: Consolas, monospace; font-size: 12px; overflow-x: auto;
+    white-space: pre; line-height: 1.5; max-height: 220px; border: 1px solid var(--border);
+  }
+  .code-box.wrap { white-space: pre-wrap; word-break: break-word; overflow-x: hidden; }
+  .log-box {
+    background: var(--log-bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; font-family: Consolas, monospace; font-size: 12px; white-space: pre-wrap;
+    max-height: 320px; overflow-y: auto; line-height: 1.5;
+  }
+  .field-group { margin-bottom: 12px; }
+  .field-group label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text); margin-bottom: 5px; }
+  .field-group input {
+    width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--border);
+    border-radius: 6px; font-size: 13.5px; outline: none; background: var(--input-bg); color: var(--text);
+  }
+  .field-group input:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(37,99,235,.18); }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+  /* Toast 轻提示 */
+  .toast {
+    position: fixed; bottom: 52px; left: 50%; transform: translateX(-50%);
+    background: #111827; color: #fff; padding: 7px 16px; border-radius: 99px;
+    font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 200;
+    border: 1px solid rgba(255,255,255,.12);
+  }
+  .toast.show { opacity: .95; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 顶部主栏 -->
+  <div class="topbar">
+    <span class="brand">KaguyaKit <span class="brand-ver">v1.01</span></span>
+    <select id="targetSelect" class="target-select"></select>
+    <button class="btn" id="btnBrowse" onclick="browseFolder()">选文件夹</button>
+    <button class="btn btn-soft" id="btnLoad" onclick="openSelected()">运行 / 载入</button>
+
+    <div class="spacer"></div>
+
+    <button class="btn" id="btnMcp" onclick="openMcpModal()">连接 AI (MCP)</button>
+    <button class="btn btn-primary" id="btnExport" onclick="runExport()">打包补丁</button>
+    <button class="btn" id="btnLaunch" onclick="launchGame()">启动中文版</button>
+
+    <div class="menu-wrap">
+      <button class="btn" id="btnMore" onclick="toggleMenu('moreMenu')">更多 ▾</button>
+      <div class="dropdown" id="moreMenu">
+        <button id="miOpenFolder" onclick="openFolder()">打开工程文件夹</button>
+        <button id="miTheme" onclick="toggleTheme()">🌙 切换为夜间模式</button>
+        <button id="miLang" onclick="toggleLang()">🌐 Switch to English</button>
+        <div class="sep"></div>
+        <button id="miRestore" class="btn-danger" onclick="runRestore()">恢复游戏为日文原版</button>
+        <div class="sep"></div>
+        <button id="miQuit" class="btn-danger" onclick="quitApp()">彻底退出工作台</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 检索与筛选栏 -->
+  <div class="subbar">
+    <input id="searchInput" class="search-input" />
+    <div class="pills" id="filterPills">
+      <button class="pill active" data-f="all" id="fltAll">全部</button>
+      <button class="pill" data-f="untranslated" id="fltUntrans">未翻译</button>
+      <button class="pill" data-f="translated" id="fltTrans">已翻译</button>
+      <button class="pill" data-f="warn" id="fltWarn">有告警</button>
+      <button class="pill" data-f="NAME" id="fltName">角色名</button>
+      <button class="pill" data-f="SEL" id="fltSel">选项</button>
+    </div>
+    <div class="progress-box">
+      <span id="progText">未载入工程</span>
+      <div class="pbar"><i id="progFill"></i></div>
+      <button class="author-chip" id="authorChip" onclick="openBrandModal()">署名：汉化版 ✎</button>
+      <span class="mcp-dot" id="mcpDot">MCP 就绪</span>
+    </div>
+  </div>
+
+  <!-- 表格主区 -->
+  <div class="table-wrap" id="tableWrap">
+    <div class="empty-state" id="emptyState">
+      <h2 id="emptyTitle">选择一个竹子社游戏文件夹，立刻开始汉化</h2>
+      <p id="emptyDesc">点击上方「选文件夹」或从下拉框选好游戏，再点「运行 / 载入」：程序会自动备份原版、导出对白并在这里以清晰表格展示，支持手动检索修改，也支持接入任意 AI Agent (MCP) 自动翻译并实时同步。</p>
+      <button class="btn btn-primary" id="btnEmptyBrowse" onclick="browseFolder()">选择游戏文件夹</button>
+    </div>
+    <table id="dataTable" style="display:none">
+      <thead>
+        <tr>
+          <th class="col-id" id="thId">编号</th>
+          <th class="col-jp" id="thJp">日文原文（蓝标=换行，紫标=主角名）</th>
+          <th class="col-cn" id="thCn">中文译文（点击任意一行即可修改）</th>
+          <th class="col-st" id="thSt">状态</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- 底部分页 -->
+  <div class="footer">
+    <span id="pageInfo">共 0 条</span>
+    <div class="spacer"></div>
+    <button class="btn btn-sm" id="btnPrev" onclick="goPage(curPage - 1)">上一页</button>
+    <span id="pageWrap">第 <input id="pageJump" class="page-jump" type="number" min="1" value="1" /> / <span id="totalPages">1</span> 页</span>
+    <button class="btn btn-sm" id="btnNext" onclick="goPage(curPage + 1)">下一页</button>
+  </div>
+</div>
+
+<!-- MCP 连接配置弹窗 -->
+<div class="modal-mask" id="mcpModal">
+  <div class="modal">
+    <h3 id="mcpTitle">连接外部 AI Agent（通用 MCP 工具）</h3>
+    <p id="mcpDesc"></p>
+    <p><b id="mcpStep1">1. 将下方配置粘贴到你的 Agent 的 MCP 设置中：</b></p>
+    <div class="code-box" id="mcpConfigCode"></div>
+    <p id="mcpPathHint" style="font-size:12px;margin-top:6px"></p>
+    <p style="margin-top:10px"><b id="mcpStep2">2. 连上后，直接对你的 AI 说：</b></p>
+    <div class="code-box wrap" id="mcpPromptCode"></div>
+    <div class="modal-foot">
+      <button class="btn" id="btnCopyCfg" onclick="copyText('mcpConfigCode', t('copiedCfg'))">复制 MCP 配置</button>
+      <button class="btn btn-soft" id="btnCopyPrompt" onclick="copyText('mcpPromptCode', t('copiedPrompt'))">复制 AI 指令</button>
+      <button class="btn btn-primary" id="btnCloseMcp" onclick="closeModal('mcpModal')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 自定义署名 / 窗口标题弹窗 -->
+<div class="modal-mask" id="brandModal">
+  <div class="modal" style="width:460px">
+    <h3 id="brandTitle">自定义汉化署名与窗口标题</h3>
+    <p id="brandDesc">修改后会自动记住你的署名 ID，并立刻重新生成带新标题的 <code>Start_chs.exe</code>。</p>
+    <div class="field-group">
+      <label for="brandAuthorInput" id="brandAuthorLbl">汉化署名（你的 ID / 汉化组名）</label>
+      <input id="brandAuthorInput" />
+    </div>
+    <div class="field-group">
+      <label for="brandTitleInput" id="brandTitleLbl">完整游戏窗口标题（留空则自动拼接为「游戏名 + 署名」）</label>
+      <input id="brandTitleInput" />
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="btnCancelBrand" onclick="closeModal('brandModal')">取消</button>
+      <button class="btn btn-primary" id="btnSaveBrand" onclick="saveBrand()">保存并应用</button>
+    </div>
+  </div>
+</div>
+
+<!-- 通用日志弹窗 -->
+<div class="modal-mask" id="logModal">
+  <div class="modal">
+    <h3 id="logModalTitle">执行结果</h3>
+    <div class="log-box" id="logModalBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" id="btnCloseLog" onclick="closeModal('logModal')">知道了</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const I18N = {
+  zh: {
+    docTitle: 'KaguyaKit v1.01 · 竹子社汉化工作台',
+    selectEmpty: '（点击右侧「选文件夹」选择游戏）',
+    tagProject: '[工程] ',
+    tagGame: '[游戏] ',
+    btnBrowse: '选文件夹',
+    btnLoad: '运行 / 载入',
+    btnLoading: '处理中...',
+    btnMcp: '连接 AI (MCP)',
+    btnExport: '打包补丁',
+    btnExporting: '打包中...',
+    btnLaunch: '启动中文版',
+    btnMore: '更多 ▾',
+    miOpenFolder: '打开工程文件夹',
+    miToDark: '🌙 切换为夜间模式',
+    miToLight: '☀ 切换为白天模式',
+    miSwitchLang: '🌐 Switch to English',
+    miRestore: '恢复游戏为日文原版',
+    miQuit: '彻底退出工作台',
+    searchPh: '检索编号、日文原文或中文译文...',
+    fltAll: '全部', fltUntrans: '未翻译', fltTrans: '已翻译', fltWarn: '有告警', fltName: '角色名', fltSel: '选项',
+    notLoaded: '未载入工程',
+    warnSuffix: n => ` · ${n}告警`,
+    authorPrefix: a => `署名：${a} ✎`,
+    authorTip: '点击修改汉化署名或游戏窗口标题',
+    defaultAuthor: '汉化版',
+    mcpReady: 'MCP 就绪',
+    mcpTip: '外部 AI Agent 可通过 MCP 实时连接本窗口',
+    emptyTitle: '选择一个竹子社游戏文件夹，立刻开始汉化',
+    emptyDesc: '点击上方「选文件夹」或从下拉框选好游戏，再点「运行 / 载入」：程序会自动备份原版、导出对白并在这里以清晰表格展示，支持手动检索修改，也支持接入任意 AI Agent (MCP) 自动翻译并实时同步。',
+    btnEmptyBrowse: '选择游戏文件夹',
+    thId: '编号',
+    thJp: '日文原文（蓝标=换行，紫标=主角名）',
+    thCn: '中文译文（点击任意一行即可修改）',
+    thSt: '状态',
+    noMatch: '当前筛选条件下没有匹配条目',
+    kindLabel: { NAME: '名', SEL: '选', MSG: '文' },
+    phFn: '{主角名}', phLn: '{主角姓}',
+    phFnTip: '主角名字占位符 {FN}', phLnTip: '主角姓氏占位符 {LN}', escTip: '换行符 \\n',
+    stWarn: '告警', stOk: '已翻', stEmpty: '未翻',
+    clickToEdit: '点击输入中文译文...',
+    btnAddNl: '+ 换行(\\n)', btnAddFn: '+ 主角名', btnSave: '保存',
+    editHint: 'Ctrl+Enter 保存 · Tab 下一行 · Esc 取消',
+    pageInfo: (m, ps) => `当前筛选共 ${m.toLocaleString()} 条（每页 ${ps} 条）`,
+    pagePrev: '上一页', pageNext: '下一页', pagePrefix: '第 ', pageSuffix: ' 页',
+    mcpTitle: '连接外部 AI Agent（通用 MCP 工具）',
+    mcpDesc: '支持 <b>Antigravity、Claude Desktop、Cursor、Cherry Studio、Cline</b> 等所有支持 MCP 的 AI 客户端。配置后，AI 翻译的每一批结果都会<b>实时同步显示在本窗口表格中</b>。',
+    mcpStep1: '1. 将下方配置粘贴到你的 Agent 的 MCP 设置中：',
+    mcpPathHint: '提示：上方路径由程序在当前电脑自动识别生成；把工具分享给别人后，对方打开会自动显示对方电脑的路径。',
+    mcpStep2: '2. 连上后，直接对你的 AI 说：',
+    mcpPrompt: '请使用 kaguya_translator MCP 工具先调用 kaguya_project_info 查看当前游戏与翻译规范，然后循环调用 kaguya_get_untranslated 拉取未翻译对白，翻成自然流畅的简体中文后调用 kaguya_submit_translations 写回（严格保留 \\n 与 {FN}/{LN} 占位符）。',
+    btnCopyCfg: '复制 MCP 配置', btnCopyPrompt: '复制 AI 指令', btnClose: '关闭', btnGotIt: '知道了',
+    copiedCfg: '已复制 MCP 配置 JSON', copiedPrompt: '已复制 AI 指令',
+    brandTitle: '自定义汉化署名与窗口标题',
+    brandDesc: '修改后会自动记住你的署名 ID，并立刻重新生成带新标题的 <code>Start_chs.exe</code>。',
+    brandAuthorLbl: '汉化署名（你的 ID / 汉化组名）',
+    brandAuthorPh: '例如：你的ID汉化、XX汉化组、汉化版',
+    brandTitleLbl: '完整游戏窗口标题（留空则自动拼接为「游戏名 + 署名」）',
+    brandTitlePh: '可选，例如：游戏中文名 你的ID汉化',
+    btnCancel: '取消', btnSaveBrand: '保存并应用', btnSaving: '应用中...',
+    brandErrTitle: '更新署名失败', brandSaved: '署名已更新',
+    toastPickFirst: '请先选择一个游戏目录',
+    toastInited: '初始化完成，已自动展示全部对白！',
+    toastLoaded: '工程载入成功',
+    initDoneTitle: '新游戏初始化完成', loadErrTitle: '载入失败',
+    toastLoadFirst: '请先载入工程',
+    exportDoneTitle: '打包与部署完成', exportErrTitle: '打包失败',
+    toastLaunched: '已启动中文版游戏！',
+    restoreConfirm: '确定将游戏目录恢复为日文原版吗？（你的汉化工程与 TSV 译文会完整保留，不会丢失）',
+    restoreDoneTitle: '已恢复日文原版', restoreErrTitle: '恢复失败',
+    saveFailed: '保存失败: ',
+    toastLangSwitched: '已切换为简体中文',
+    toastThemeDark: '已切换为夜间模式',
+    toastThemeLight: '已切换为白天模式',
+  },
+  en: {
+    docTitle: 'KaguyaKit v1.01 · Atelier Kaguya Localization Studio',
+    selectEmpty: '(Click "Folder" to choose a game folder)',
+    tagProject: '[Project] ',
+    tagGame: '[Game] ',
+    btnBrowse: 'Folder',
+    btnLoad: 'Open / Init',
+    btnLoading: 'Working...',
+    btnMcp: 'Connect AI (MCP)',
+    btnExport: 'Build Patch',
+    btnExporting: 'Building...',
+    btnLaunch: 'Launch Game',
+    btnMore: 'More ▾',
+    miOpenFolder: 'Open Project Folder',
+    miToDark: '🌙 Switch to Dark Mode',
+    miToLight: '☀ Switch to Light Mode',
+    miSwitchLang: '🌐 切换为简体中文',
+    miRestore: 'Restore Original Game',
+    miQuit: 'Quit Studio',
+    searchPh: 'Search ID, Japanese text, or translation...',
+    fltAll: 'All', fltUntrans: 'Todo', fltTrans: 'Done', fltWarn: 'Warnings', fltName: 'Names', fltSel: 'Choices',
+    notLoaded: 'No project loaded',
+    warnSuffix: n => ` · ${n} warn`,
+    authorPrefix: a => `ID: ${a} ✎`,
+    authorTip: 'Click to customize translator ID or game window title',
+    defaultAuthor: 'Translated',
+    mcpReady: 'MCP Ready',
+    mcpTip: 'External AI Agents can connect live to this window via MCP',
+    emptyTitle: 'Select an Atelier Kaguya Game Folder to Begin',
+    emptyDesc: 'Click "Folder" above (or pick from the dropdown) and press "Open / Init". KaguyaKit automatically backs up original files, exports all dialogue into a readable table, and supports manual editing or live AI Agent (MCP) translation.',
+    btnEmptyBrowse: 'Select Game Folder',
+    thId: 'ID',
+    thJp: 'Original JP (Blue = Newline, Purple = Name Token)',
+    thCn: 'Translation (Click any cell to edit inline)',
+    thSt: 'Status',
+    noMatch: 'No matching entries under the current filter',
+    kindLabel: { NAME: 'Name', SEL: 'Choice', MSG: 'Text' },
+    phFn: '{FirstName}', phLn: '{LastName}',
+    phFnTip: 'Protagonist first name token {FN}', phLnTip: 'Protagonist last name token {LN}', escTip: 'Newline \\n',
+    stWarn: 'Warn', stOk: 'Done', stEmpty: 'Todo',
+    clickToEdit: 'Click to type translation...',
+    btnAddNl: '+ Newline(\\n)', btnAddFn: '+ {FN}', btnSave: 'Save',
+    editHint: 'Ctrl+Enter Save · Tab Next · Esc Cancel',
+    pageInfo: (m, ps) => `${m.toLocaleString()} entries matched (${ps} / page)`,
+    pagePrev: 'Prev', pageNext: 'Next', pagePrefix: 'Page ', pageSuffix: '',
+    mcpTitle: 'Connect External AI Agent (Universal MCP)',
+    mcpDesc: 'Works with <b>Antigravity, Claude Desktop, Cursor, Cherry Studio, Cline</b> and any MCP-compatible AI client. Every translated batch syncs <b>live into this table</b>.',
+    mcpStep1: '1. Paste this config into your Agent\'s MCP settings:',
+    mcpPathHint: 'Note: The path above is auto-detected on this machine. When shared with others, it automatically shows their own local path.',
+    mcpStep2: '2. Once connected, tell your AI Agent:',
+    mcpPrompt: 'Use the kaguya_translator MCP server: first call kaguya_project_info to read the game info and rules, then repeatedly call kaguya_get_untranslated to fetch batches of lines, translate them naturally, and call kaguya_submit_translations to save them back (strictly preserving \\n, {FN}, and {LN}).',
+    btnCopyCfg: 'Copy MCP Config', btnCopyPrompt: 'Copy AI Prompt', btnClose: 'Close', btnGotIt: 'OK',
+    copiedCfg: 'MCP config JSON copied', copiedPrompt: 'AI prompt copied',
+    brandTitle: 'Customize Translator ID & Window Title',
+    brandDesc: 'Your ID is remembered automatically, and <code>Start_chs.exe</code> is rebuilt immediately with the new title.',
+    brandAuthorLbl: 'Translator ID / Group Name',
+    brandAuthorPh: 'e.g. YourID, FanTL, Translated',
+    brandTitleLbl: 'Custom Game Window Title (leave blank for "GameName + ID")',
+    brandTitlePh: 'Optional custom window title',
+    btnCancel: 'Cancel', btnSaveBrand: 'Save & Apply', btnSaving: 'Applying...',
+    brandErrTitle: 'Failed to Update Title', brandSaved: 'ID & title updated',
+    toastPickFirst: 'Please select a game folder first',
+    toastInited: 'Project initialized! All dialogue is now loaded.',
+    toastLoaded: 'Project loaded',
+    initDoneTitle: 'Project Initialized', loadErrTitle: 'Failed to Open',
+    toastLoadFirst: 'Please load a project first',
+    exportDoneTitle: 'Patch Built & Deployed', exportErrTitle: 'Build Failed',
+    toastLaunched: 'Launched patched game!',
+    restoreConfirm: 'Restore the game folder back to the Japanese original? (Your localization project and TSV translations are safely kept.)',
+    restoreDoneTitle: 'Original Files Restored', restoreErrTitle: 'Restore Failed',
+    saveFailed: 'Save failed: ',
+    toastLangSwitched: 'Switched to English (new files will also use English)',
+    toastThemeDark: 'Switched to Dark Mode',
+    toastThemeLight: 'Switched to Light Mode',
+  }
+};
+
+let curLang = localStorage.getItem('kaguya_lang') || 'zh';
+let curTheme = localStorage.getItem('kaguya_theme') || 'light';
+let statusData = null;
+let lastRev = 0;
+let curFilter = 'all';
+let curQuery = '';
+let curPage = 1;
+let totalPages = 1;
+let currentRows = [];
+let editingId = null;
+let searchTimer = null;
+
+function t(key) {
+  return (I18N[curLang] && I18N[curLang][key] !== undefined) ? I18N[curLang][key] : I18N.zh[key];
+}
+
+function applyTheme(theme) {
+  curTheme = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', curTheme);
+  localStorage.setItem('kaguya_theme', curTheme);
+  const btn = document.getElementById('miTheme');
+  if (btn) btn.textContent = curTheme === 'dark' ? t('miToLight') : t('miToDark');
+}
+
+function applyLang(lang) {
+  curLang = lang === 'en' ? 'en' : 'zh';
+  document.documentElement.lang = curLang === 'en' ? 'en' : 'zh-CN';
+  localStorage.setItem('kaguya_lang', curLang);
+  document.title = t('docTitle');
+
+  const setText = (id, k) => { const el = document.getElementById(id); if (el) el.textContent = t(k); };
+  const setHtml = (id, k) => { const el = document.getElementById(id); if (el) el.innerHTML = t(k); };
+
+  setText('btnBrowse', 'btnBrowse');
+  setText('btnLoad', 'btnLoad');
+  setText('btnMcp', 'btnMcp');
+  setText('btnExport', 'btnExport');
+  setText('btnLaunch', 'btnLaunch');
+  setText('btnMore', 'btnMore');
+  setText('miOpenFolder', 'miOpenFolder');
+  setText('miLang', 'miSwitchLang');
+  setText('miRestore', 'miRestore');
+  setText('miQuit', 'miQuit');
+  applyTheme(curTheme);
+
+  document.getElementById('searchInput').placeholder = t('searchPh');
+  setText('fltAll', 'fltAll');
+  setText('fltUntrans', 'fltUntrans');
+  setText('fltTrans', 'fltTrans');
+  setText('fltWarn', 'fltWarn');
+  setText('fltName', 'fltName');
+  setText('fltSel', 'fltSel');
+
+  document.getElementById('authorChip').title = t('authorTip');
+  const mcpDot = document.getElementById('mcpDot');
+  mcpDot.textContent = t('mcpReady');
+  mcpDot.title = t('mcpTip');
+
+  setText('emptyTitle', 'emptyTitle');
+  setText('emptyDesc', 'emptyDesc');
+  setText('btnEmptyBrowse', 'btnEmptyBrowse');
+  setText('thId', 'thId');
+  setText('thJp', 'thJp');
+  setText('thCn', 'thCn');
+  setText('thSt', 'thSt');
+
+  setText('btnPrev', 'pagePrev');
+  setText('btnNext', 'pageNext');
+  const pjVal = document.getElementById('pageJump').value || 1;
+  document.getElementById('pageWrap').innerHTML =
+    `${t('pagePrefix')}<input id="pageJump" class="page-jump" type="number" min="1" value="${pjVal}" /> / <span id="totalPages">${totalPages}</span>${t('pageSuffix')}`;
+  document.getElementById('pageJump').addEventListener('change', e => goPage(e.target.value));
+
+  setText('mcpTitle', 'mcpTitle');
+  setHtml('mcpDesc', 'mcpDesc');
+  setText('mcpStep1', 'mcpStep1');
+  setText('mcpPathHint', 'mcpPathHint');
+  setText('mcpStep2', 'mcpStep2');
+  setText('btnCopyCfg', 'btnCopyCfg');
+  setText('btnCopyPrompt', 'btnCopyPrompt');
+  setText('btnCloseMcp', 'btnClose');
+
+  setText('brandTitle', 'brandTitle');
+  setHtml('brandDesc', 'brandDesc');
+  setText('brandAuthorLbl', 'brandAuthorLbl');
+  document.getElementById('brandAuthorInput').placeholder = t('brandAuthorPh');
+  setText('brandTitleLbl', 'brandTitleLbl');
+  document.getElementById('brandTitleInput').placeholder = t('brandTitlePh');
+  setText('btnCancelBrand', 'btnCancel');
+  setText('btnSaveBrand', 'btnSaveBrand');
+  setText('btnCloseLog', 'btnGotIt');
+
+  renderStatusBar();
+  if (statusData && statusData.loaded && !editingId) renderTable();
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function toggleMenu(id) {
+  document.querySelectorAll('.dropdown').forEach(d => {
+    if (d.id !== id) d.classList.remove('open');
+  });
+  document.getElementById(id).classList.toggle('open');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.menu-wrap')) {
+    document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
+  }
+});
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function showLog(title, text) {
+  document.getElementById('logModalTitle').textContent = title;
+  document.getElementById('logModalBody').textContent = text || '(No output)';
+  document.getElementById('logModal').classList.add('open');
+}
+
+async function api(url, method='GET', body=null) {
+  const opt = { method, headers: {} };
+  if (body !== null) {
+    opt.headers['Content-Type'] = 'application/json';
+    opt.body = JSON.stringify(body);
+  }
+  const r = await fetch(url, opt);
+  const d = await r.json();
+  if (!r.ok || d.ok === false) throw new Error(d.error || ('HTTP ' + r.status));
+  return d;
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderRichText(raw) {
+  if (!raw) return '';
+  let html = escHtml(raw);
+  html = html.replace(/\\n/g, `<span class="tok-esc" title="${escHtml(t('escTip'))}">↵</span><br>`);
+  html = html.replace(/\\r/g, '<span class="tok-esc">\\r</span>');
+  html = html.replace(/\\t/g, '<span class="tok-esc">\\t</span>');
+  html = html.replace(/\{FN\}/g, `<span class="tok-ph" title="${escHtml(t('phFnTip'))}">${escHtml(t('phFn'))}</span>`);
+  html = html.replace(/\{LN\}/g, `<span class="tok-ph" title="${escHtml(t('phLnTip'))}">${escHtml(t('phLn'))}</span>`);
+  return html;
+}
+
+async function toggleTheme() {
+  document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
+  const next = curTheme === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try { await api('/api/prefs', 'POST', { theme: next }); } catch (_) {}
+  toast(next === 'dark' ? t('toastThemeDark') : t('toastThemeLight'));
+}
+
+async function toggleLang() {
+  document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
+  const next = curLang === 'en' ? 'zh' : 'en';
+  try {
+    const d = await api('/api/prefs', 'POST', { lang: next });
+    if (d.status) statusData = d.status;
+  } catch (_) {}
+  applyLang(next);
+  await loadTargets();
+  if (statusData && statusData.loaded) await fetchRows();
+  toast(t('toastLangSwitched'));
+}
+
+async function loadTargets() {
+  const d = await api('/api/targets');
+  const sel = document.getElementById('targetSelect');
+  const prev = sel.value;
+  sel.innerHTML = '';
+  if (!d.targets.length) {
+    sel.innerHTML = `<option value="">${escHtml(t('selectEmpty'))}</option>`;
+    return;
+  }
+  for (const item of d.targets) {
+    const opt = document.createElement('option');
+    opt.value = item.path;
+    opt.textContent = (item.kind === 'project' ? t('tagProject') : t('tagGame')) + item.name;
+    sel.appendChild(opt);
+  }
+  if (statusData && statusData.workdir) {
+    sel.value = statusData.workdir;
+  } else if (prev) {
+    sel.value = prev;
+  }
+}
+
+async function browseFolder() {
+  try {
+    const d = await api('/api/browse', 'POST', {});
+    if (!d.path) return;
+    const sel = document.getElementById('targetSelect');
+    let found = false;
+    for (const o of sel.options) if (o.value === d.path) { found = true; break; }
+    if (!found) {
+      const opt = document.createElement('option');
+      opt.value = d.path;
+      opt.textContent = d.path;
+      sel.insertBefore(opt, sel.firstChild);
+    }
+    sel.value = d.path;
+    await openSelected();
+  } catch (e) { toast(e.message); }
+}
+
+async function openSelected() {
+  const path = document.getElementById('targetSelect').value;
+  if (!path) { toast(t('toastPickFirst')); return; }
+  const btn = document.getElementById('btnLoad');
+  btn.disabled = true;
+  btn.textContent = t('btnLoading');
+  try {
+    const d = await api('/api/open', 'POST', { path });
+    toast(d.action === 'initialized' ? t('toastInited') : t('toastLoaded'));
+    if (d.action === 'initialized') showLog(t('initDoneTitle'), d.log);
+    curPage = 1;
+    await refreshStatus(true);
+    await loadTargets();
+  } catch (e) {
+    showLog(t('loadErrTitle'), e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t('btnLoad');
+  }
+}
+
+function renderStatusBar() {
+  const s = statusData;
+  if (!s) return;
+  const authorTxt = s.author || t('defaultAuthor');
+  document.getElementById('authorChip').textContent = t('authorPrefix')(authorTxt);
+
+  if (s.loaded) {
+    const pct = s.total ? (s.filled * 100 / s.total) : 0;
+    document.getElementById('progText').textContent =
+      `${s.safe_name} · ${s.filled.toLocaleString()} / ${s.total.toLocaleString()} (${pct.toFixed(1)}%)` +
+      (s.warn_count ? t('warnSuffix')(s.warn_count) : '');
+    document.getElementById('progFill').style.width = pct + '%';
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('dataTable').style.display = '';
+  } else {
+    document.getElementById('progText').textContent = t('notLoaded');
+    document.getElementById('progFill').style.width = '0%';
+    document.getElementById('emptyState').style.display = 'flex';
+    document.getElementById('dataTable').style.display = 'none';
+  }
+}
+
+async function refreshStatus(forceRows=false) {
+  try {
+    const s = await api('/api/status?ui=1');
+    const changed = (s.rev !== lastRev);
+    const firstSync = (statusData === null);
+    statusData = s;
+    lastRev = s.rev;
+
+    if (firstSync) {
+      if (s.theme) applyTheme(s.theme);
+      if (s.lang) applyLang(s.lang);
+    }
+    renderStatusBar();
+
+    if ((forceRows || changed) && s.loaded && !editingId) {
+      await fetchRows();
+    }
+  } catch (_) {}
+}
+
+async function fetchRows() {
+  const qs = new URLSearchParams({
+    q: curQuery,
+    filter: curFilter,
+    page: String(curPage),
+    page_size: '100',
+  });
+  const d = await api('/api/rows?' + qs.toString());
+  curPage = d.page;
+  totalPages = d.total_pages;
+  currentRows = d.rows;
+
+  document.getElementById('pageInfo').textContent = t('pageInfo')(d.total_matched, d.page_size);
+  document.getElementById('pageJump').value = curPage;
+  document.getElementById('totalPages').textContent = totalPages;
+  document.getElementById('btnPrev').disabled = curPage <= 1;
+  document.getElementById('btnNext').disabled = curPage >= totalPages;
+
+  renderTable();
+}
+
+function renderTable() {
+  const tbody = document.getElementById('tbody');
+  if (!currentRows.length) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:36px">${escHtml(t('noMatch'))}</td></tr>`;
+    return;
+  }
+  const kindLabel = t('kindLabel');
+  const html = currentRows.map((r, i) => {
+    const stHtml = r.warns && r.warns.length
+      ? `<span class="st-badge st-warn" title="${escHtml(r.warns.join('; '))}">${escHtml(t('stWarn'))}</span>`
+      : (r.cn ? `<span class="st-badge st-ok">${escHtml(t('stOk'))}</span>` : `<span class="st-badge st-empty">${escHtml(t('stEmpty'))}</span>`);
+
+    const cnHtml = r.cn
+      ? `<div class="cn-cell" onclick="beginEdit('${r.id}', ${i})">${renderRichText(r.cn)}</div>`
+      : `<div class="cn-cell cn-empty" onclick="beginEdit('${r.id}', ${i})">${escHtml(t('clickToEdit'))}</div>`;
+
+    return `<tr data-id="${r.id}">
+      <td class="col-id"><span class="id-text">${r.id}</span><span class="kind-tag kind-${r.kind}">${escHtml(kindLabel[r.kind] || r.kind)}</span></td>
+      <td class="col-jp">${renderRichText(r.jp)}</td>
+      <td class="col-cn" id="cell_${r.id}">${cnHtml}</td>
+      <td class="col-st">${stHtml}</td>
+    </tr>`;
+  }).join('');
+  tbody.innerHTML = html;
+}
+
+function beginEdit(tid, rowIndex) {
+  if (editingId === tid) return;
+  if (editingId) commitEdit(editingId, false);
+  const row = currentRows[rowIndex];
+  if (!row) return;
+  editingId = tid;
+
+  const tr = document.querySelector(`tr[data-id="${tid}"]`);
+  if (tr) tr.classList.add('editing');
+  const td = document.getElementById('cell_' + tid);
+  td.innerHTML = `
+    <div class="inline-editor">
+      <textarea id="editBox">${escHtml(row.cn)}</textarea>
+      <div class="inline-tools">
+        <button class="btn btn-sm" onmousedown="event.preventDefault();insertTok('\\\\n')">${escHtml(t('btnAddNl'))}</button>
+        <button class="btn btn-sm" onmousedown="event.preventDefault();insertTok('{FN}')">${escHtml(t('btnAddFn'))}</button>
+        <button class="btn btn-sm btn-primary" onmousedown="event.preventDefault();commitEdit('${tid}', true)">${escHtml(t('btnSave'))}</button>
+        <span class="inline-hint">${escHtml(t('editHint'))}</span>
+      </div>
+    </div>`;
+  const box = document.getElementById('editBox');
+  box.focus();
+  box.setSelectionRange(box.value.length, box.value.length);
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      editingId = null;
+      renderTable();
+    } else if (e.key === 'Enter' && e.ctrlKey) {
+      e.preventDefault();
+      commitEdit(tid, true);
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      const nextIdx = rowIndex + (e.shiftKey ? -1 : 1);
+      commitEdit(tid, true).then(() => {
+        if (currentRows[nextIdx]) beginEdit(currentRows[nextIdx].id, nextIdx);
+      });
+    }
+  });
+}
+
+function insertTok(tok) {
+  const box = document.getElementById('editBox');
+  if (!box) return;
+  const s = box.selectionStart, e = box.selectionEnd;
+  box.value = box.value.slice(0, s) + tok + box.value.slice(e);
+  box.selectionStart = box.selectionEnd = s + tok.length;
+  box.focus();
+}
+
+async function commitEdit(tid, rerender=true) {
+  const box = document.getElementById('editBox');
+  if (!box) { editingId = null; return; }
+  const val = box.value;
+  editingId = null;
+  try {
+    await api('/api/update', 'POST', { items: [{ id: tid, cn: val }] });
+    if (rerender) await refreshStatus(true);
+  } catch (e) {
+    toast(t('saveFailed') + e.message);
+  }
+}
+
+function goPage(p) {
+  if (editingId) commitEdit(editingId, false);
+  curPage = Math.max(1, Math.min(totalPages, Number(p) || 1));
+  fetchRows();
+  document.getElementById('tableWrap').scrollTop = 0;
+}
+
+function openMcpModal() {
+  let serverCfg;
+  if (statusData && statusData.is_frozen && statusData.exe_path) {
+    serverCfg = { command: statusData.exe_path, args: ['--mcp'] };
+  } else {
+    const scriptPath = (statusData && statusData.mcp_script) || 'kaguya_mcp.py';
+    serverCfg = { command: 'python', args: [scriptPath] };
+  }
+  const cfg = { mcpServers: { kaguya_translator: serverCfg } };
+  document.getElementById('mcpConfigCode').textContent = JSON.stringify(cfg, null, 2);
+  document.getElementById('mcpPromptCode').textContent = t('mcpPrompt');
+  document.getElementById('mcpModal').classList.add('open');
+}
+
+async function copyText(elId, msg) {
+  const txt = document.getElementById(elId).textContent;
+  await navigator.clipboard.writeText(txt);
+  toast(msg);
+}
+
+function openBrandModal() {
+  document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
+  const author = (statusData && statusData.author) || t('defaultAuthor');
+  const safeName = (statusData && statusData.safe_name) || '';
+  const curTitle = (statusData && statusData.cn_window_title) || '';
+  document.getElementById('brandAuthorInput').value = author;
+  const isDefaultCombined = safeName && curTitle === `${safeName} ${author}`;
+  document.getElementById('brandTitleInput').value = isDefaultCombined ? '' : curTitle;
+  document.getElementById('brandModal').classList.add('open');
+  setTimeout(() => document.getElementById('brandAuthorInput').focus(), 40);
+}
+
+async function saveBrand() {
+  const author = document.getElementById('brandAuthorInput').value.trim() || t('defaultAuthor');
+  const title = document.getElementById('brandTitleInput').value.trim();
+  const btn = document.getElementById('btnSaveBrand');
+  btn.disabled = true; btn.textContent = t('btnSaving');
+  try {
+    const d = await api('/api/branding', 'POST', { author, title });
+    closeModal('brandModal');
+    toast(d.msg || t('brandSaved'));
+    await refreshStatus(false);
+  } catch (e) {
+    showLog(t('brandErrTitle'), e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = t('btnSaveBrand');
+  }
+}
+
+async function runExport() {
+  if (!statusData || !statusData.loaded) { toast(t('toastLoadFirst')); return; }
+  const btn = document.getElementById('btnExport');
+  btn.disabled = true; btn.textContent = t('btnExporting');
+  try {
+    const d = await api('/api/action', 'POST', { action: 'import' });
+    showLog(t('exportDoneTitle'), d.log);
+    refreshStatus(false);
+  } catch (e) { showLog(t('exportErrTitle'), e.message); }
+  finally { btn.disabled = false; btn.textContent = t('btnExport'); }
+}
+
+async function launchGame() {
+  try {
+    await api('/api/launch', 'POST', {});
+    toast(t('toastLaunched'));
+  } catch (e) { toast(e.message); }
+}
+
+async function openFolder() {
+  document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
+  try {
+    await api('/api/open_folder', 'POST', {});
+  } catch (e) { toast(e.message); }
+}
+
+async function runRestore() {
+  document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
+  if (!confirm(t('restoreConfirm'))) return;
+  try {
+    const d = await api('/api/action', 'POST', { action: 'restore' });
+    showLog(t('restoreDoneTitle'), d.log);
+    refreshStatus(false);
+  } catch (e) { showLog(t('restoreErrTitle'), e.message); }
+}
+
+async function quitApp() {
+  document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
+  try { await api('/api/shutdown', 'POST', {}); } catch (_) {}
+  window.close();
+}
+
+window.addEventListener('pagehide', () => {
+  try { navigator.sendBeacon('/api/window_closing', '{}'); } catch (_) {}
+});
+window.addEventListener('beforeunload', () => {
+  try { navigator.sendBeacon('/api/window_closing', '{}'); } catch (_) {}
+});
+
+document.getElementById('searchInput').addEventListener('input', e => {
+  curQuery = e.target.value;
+  curPage = 1;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(fetchRows, 220);
+});
+
+document.getElementById('filterPills').addEventListener('click', e => {
+  const b = e.target.closest('.pill');
+  if (!b) return;
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  b.classList.add('active');
+  curFilter = b.dataset.f;
+  curPage = 1;
+  fetchRows();
+});
+
+document.getElementById('pageJump').addEventListener('change', e => goPage(e.target.value));
+
+applyTheme(curTheme);
+applyLang(curLang);
+
+(async () => {
+  await refreshStatus(true);
+  await loadTargets();
+  setInterval(() => refreshStatus(false), 1200);
+})();
+</script>
+</body>
+</html>
