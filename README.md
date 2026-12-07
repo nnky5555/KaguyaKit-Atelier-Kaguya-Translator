@@ -11,7 +11,7 @@
 
 ## 45 秒上手教程动画 | Video Tutorial
 
-https://github.com/user-attachments/assets/c04bd8eb-1bc6-4d6c-8c21-316119fcafc8
+https://github.com/user-attachments/assets/794366f7-7124-43de-8eae-ab22ff3bdc8c
 
 ---
 
