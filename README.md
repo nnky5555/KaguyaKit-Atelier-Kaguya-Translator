@@ -1,0 +1,1 @@
+# KaguyaKit-Atelier-Kaguya-Translator
