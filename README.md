@@ -9,6 +9,12 @@
 
 ---
 
+## 45 秒上手教程动画 | Video Tutorial
+
+https://github.com/user-attachments/assets/c04bd8eb-1bc6-4d6c-8c21-316119fcafc8
+
+---
+
 ## 简介 | Overview
 
 **KaguyaKit** 是一款专为**竹子社（Atelier Kaguya / アトリエかぐや）**自研 ADV 引擎开发的**一站式开源汉化工具**，无需安装 VS Code 或 Python 环境，双击即可使用：
