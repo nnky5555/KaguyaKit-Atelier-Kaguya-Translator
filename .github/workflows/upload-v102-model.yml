@@ -1,0 +1,84 @@
+name: Upload v1.02 Model Parts to Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Target GitHub Release tag"
+        required: true
+        default: "v1.02"
+
+permissions:
+  contents: write
+
+jobs:
+  upload-model-parts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify target release exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release view "$TAG" --repo "${{ github.repository }}"
+
+      - name: Download, verify SHA-256, and split model into 2 parts
+        run: |
+          set -euo pipefail
+          URL="https://huggingface.co/SakuraLLM/GalTransl-v4-4B-2601/resolve/main/Galtransl-v4-4B-2601-Q5_K_S.gguf"
+          echo "Downloading from Hugging Face..."
+          curl -fL --retry 5 --retry-delay 3 -o model.gguf "$URL"
+
+          python3 - <<'PY'
+          import hashlib, pathlib
+
+          p = pathlib.Path("model.gguf")
+          expected_size = 2823707232
+          expected_full = "2458cd336abc86d91f37df1a4375d59b96d32012fe6382c8265e640e84cea204"
+          expected_p1 = "19e6e983d76bdb46635417e2655958db11d90cac15dad19eff9b14d048063166"
+          expected_p2 = "f15f06da0fa4371a5de232698d83ae55751c80c00710a9aa43e91d1396680442"
+
+          sz = p.stat().st_size
+          assert sz == expected_size, f"Size mismatch: {sz} != {expected_size}"
+
+          half = sz // 2
+          parts = [
+              (pathlib.Path("Galtransl-v4-4B-2601-Q5_K_S.gguf.part1"), half, expected_p1),
+              (pathlib.Path("Galtransl-v4-4B-2601-Q5_K_S.gguf.part2"), sz - half, expected_p2),
+          ]
+
+          full_h = hashlib.sha256()
+          with p.open("rb") as f:
+              for out_path, plen, exp_h in parts:
+                  ph = hashlib.sha256()
+                  rem = plen
+                  with out_path.open("wb") as out:
+                      while rem > 0:
+                          buf = f.read(min(8 * 1024 * 1024, rem))
+                          if not buf:
+                              raise RuntimeError("Unexpected EOF")
+                          out.write(buf)
+                          ph.update(buf)
+                          full_h.update(buf)
+                          rem -= len(buf)
+                  got_h = ph.hexdigest()
+                  assert got_h == exp_h, f"{out_path.name} hash mismatch: {got_h} != {exp_h}"
+                  print(f"Verified {out_path.name}: {plen} bytes, sha256={got_h}")
+
+          got_full = full_h.hexdigest()
+          assert got_full == expected_full, f"Full hash mismatch: {got_full} != {expected_full}"
+          print(f"Verified full model sha256={got_full}")
+          PY
+
+          rm -f model.gguf
+
+      - name: Upload model parts to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release upload "$TAG" \
+            Galtransl-v4-4B-2601-Q5_K_S.gguf.part1 \
+            Galtransl-v4-4B-2601-Q5_K_S.gguf.part2 \
+            --repo "${{ github.repository }}" \
+            --clobber
