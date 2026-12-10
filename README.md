@@ -9,11 +9,11 @@
 
 ---
 
+## 简介 | Overview
+
 
 https://github.com/user-attachments/assets/acf396e1-676c-400f-832d-a625bef0f561
 
-
-## 简介 | Overview
 
 **KaguyaKit** 是一款专为**竹子社（Atelier Kaguya / アトリエかぐや）**自研 ADV 引擎开发的**一站式开源汉化工具**，免装 Python 与 VS Code，双击即可使用：
 
