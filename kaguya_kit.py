@@ -72,24 +72,120 @@ def _app_data_dir() -> Path:
     return Path(base) / "KaguyaKit"
 
 
+DEFAULT_WARN_RULES = {
+    "check_max_chars": True,
+    "max_chars_per_line": 25,
+    "check_max_lines": True,
+    "max_lines": 3,
+    "check_missing_fn": True,
+    "check_missing_ln": True,
+    "check_non_gbk": True,
+    "check_total_overflow": True,
+}
+
+
+def normalize_warn_rules(raw: dict | None = None) -> dict:
+    out = dict(DEFAULT_WARN_RULES)
+    if isinstance(raw, dict):
+        for k in ("check_max_chars", "check_max_lines", "check_missing_fn", "check_missing_ln", "check_non_gbk", "check_total_overflow"):
+            if k in raw:
+                out[k] = bool(raw[k])
+        try:
+            mc = int(raw.get("max_chars_per_line", out["max_chars_per_line"]))
+            out["max_chars_per_line"] = max(1, min(200, mc))
+        except (TypeError, ValueError):
+            pass
+        try:
+            ml = int(raw.get("max_lines", out["max_lines"]))
+            out["max_lines"] = max(1, min(20, ml))
+        except (TypeError, ValueError):
+            pass
+    return out
+
+
+def _tokenize_with_placeholders(text: str, default_fn: str, default_ln: str) -> list[tuple[str, int]]:
+    """将含 {FN}/{LN} 的文本切分为不可拆分的原子单元及其显示宽度。"""
+    fn_w = len(default_fn) if default_fn else 2
+    ln_w = len(default_ln) if default_ln else 2
+    tokens: list[tuple[str, int]] = []
+    i, n = 0, len(text)
+    while i < n:
+        if text.startswith("{FN}", i):
+            tokens.append(("{FN}", fn_w))
+            i += 4
+        elif text.startswith("{LN}", i):
+            tokens.append(("{LN}", ln_w))
+            i += 4
+        else:
+            tokens.append((text[i], 1))
+            i += 1
+    return tokens
+
+
+def reflow_tsv_text(cn: str, default_fn: str, default_ln: str, max_chars: int, max_lines: int) -> tuple[str, bool, int, int]:
+    """
+    按单行字符上限依次重排译文（保留末尾换行、不拆分 {FN}/{LN}）。
+    返回 (new_cn, can_fit, total_display_len, capacity)。
+    若 max_lines * max_chars 仍装不下，则返回 (原 cn, False, total_len, capacity)，绝不修改原排版。
+    """
+    max_chars = max(1, int(max_chars))
+    max_lines = max(1, int(max_lines))
+    cap = max_chars * max_lines
+    raw = unescape_tsv(cn)
+    had_trailing_nl = raw.endswith("\n")
+    body = raw[:-1] if had_trailing_nl else raw
+    flat = body.replace("\n", "")
+    tokens = _tokenize_with_placeholders(flat, default_fn, default_ln)
+    total_len = sum(w for _, w in tokens)
+
+    if not tokens:
+        return cn, True, 0, cap
+
+    lines: list[str] = []
+    cur_parts: list[str] = []
+    cur_w = 0
+    for tok, w in tokens:
+        if cur_parts and cur_w + w > max_chars:
+            lines.append("".join(cur_parts))
+            cur_parts = [tok]
+            cur_w = w
+        else:
+            cur_parts.append(tok)
+            cur_w += w
+    if cur_parts:
+        lines.append("".join(cur_parts))
+
+    if len(lines) > max_lines:
+        return cn, False, total_len, cap
+
+    rebuilt = "\n".join(lines) + ("\n" if had_trailing_nl else "")
+    return escape_tsv(rebuilt), True, total_len, cap
+
+
 def load_prefs() -> dict:
     pf = _app_data_dir() / "prefs.json"
     if pf.exists():
         try:
             d = json.loads(pf.read_text(encoding="utf-8"))
             if isinstance(d, dict):
-                return d
+                return {
+                    "lang": d.get("lang") if d.get("lang") in ("zh", "en") else "zh",
+                    "theme": d.get("theme") if d.get("theme") in ("light", "dark") else "light",
+                    "warn_rules": normalize_warn_rules(d.get("warn_rules")),
+                }
         except Exception:
             pass
-    return {"lang": "zh", "theme": "light"}
+    return {"lang": "zh", "theme": "light", "warn_rules": dict(DEFAULT_WARN_RULES)}
 
 
-def save_prefs(lang: str | None = None, theme: str | None = None) -> dict:
+def save_prefs(lang: str | None = None, theme: str | None = None, warn_rules: dict | None = None) -> dict:
     prefs = load_prefs()
     if lang in ("zh", "en"):
         prefs["lang"] = lang
     if theme in ("light", "dark"):
         prefs["theme"] = theme
+    if warn_rules is not None:
+        prefs["warn_rules"] = normalize_warn_rules(warn_rules)
     try:
         ad = _app_data_dir()
         ad.mkdir(parents=True, exist_ok=True)
@@ -409,13 +505,20 @@ def parse_message_dat(path: Path) -> dict:
     }
 
 
-def encode_gbk_safe(s: str, default_fn: str, default_ln: str) -> tuple[bytes, Counter, int]:
-    s = s.replace("{FN}", default_fn).replace("{LN}", default_ln)
-    s = s.replace("\ue000", default_fn).replace("\ue001", default_ln)
+def encode_gbk_safe(s: str, default_fn: str = "", default_ln: str = "") -> tuple[bytes, Counter, int]:
+    """将译文编码为 GBK，并原样保留引擎动态主角姓名占位字节（{FN} -> 0xF0 0x40, {LN} -> 0xF0 0x41），
+    确保玩家在游戏内自定义主角姓氏/名字时，所有汉化对白都能实时显示自定义姓名。"""
+    s = s.replace("{FN}", "\ue000").replace("{LN}", "\ue001")
     out = bytearray()
     mapped = Counter()
     unknown_q = 0
     for ch in s:
+        if ch == "\ue000":
+            out.extend(b"\xf0\x40")
+            continue
+        if ch == "\ue001":
+            out.extend(b"\xf0\x41")
+            continue
         try:
             out.extend(ch.encode("gbk"))
         except UnicodeEncodeError:
@@ -890,7 +993,121 @@ def patch_pe_resources(exe_path: Path) -> tuple[int, int, int]:
     return menu_hits, dlg_hits, dlg_count
 
 
-def patch_start_exe_dynamic(src_exe: Path, dst_exe: Path, jp_title: str, cn_window_title: str) -> dict:
+def _build_wc2mb_stub(iat_wc2mb: int, table_va: int) -> bytes:
+    """
+    构建支持主角默认姓名 GBK(936) 豁免的 WideCharToMultiByte 转发桩。
+    仅当 CodePage==CP_THREAD_ACP(3) 且 lpWideCharStr 精确匹配 table_va 中登记的 UTF-16LE 姓名
+    （兼容 cch==N、cch==-1 且末尾为 \\0、或 cch==N+1 且末尾为 \\0）时改用 CP936(GBK)，
+    其余字符串（脚本/CG/音频/归档名等）一律保持 CP932(Shift-JIS)，零回归风险。
+    """
+    code = bytearray()
+    labels: dict[str, int] = {}
+    fixups: list[tuple[int, str]] = []
+
+    def emit(b: bytes):
+        code.extend(b)
+
+    def jcc8(op: int, label: str):
+        code.append(op)
+        fixups.append((len(code), label))
+        code.append(0)
+
+    # cmp dword ptr [esp+4], 3
+    emit(b"\x83\x7c\x24\x04\x03")
+    jcc8(0x75, "go_orig")
+    # mov dword ptr [esp+4], 932 (0x03A4)
+    emit(b"\xc7\x44\x24\x04\xa4\x03\x00\x00")
+    # mov eax, [esp+0x0c]  (lpWideCharStr)
+    emit(b"\x8b\x44\x24\x0c")
+    # cmp eax, 0x10000
+    emit(b"\x3d\x00\x00\x01\x00")
+    jcc8(0x72, "go_orig")
+    # push ebx; push esi; push edi
+    emit(b"\x53\x56\x57")
+    # mov ebx, table_va
+    emit(b"\xbb" + struct.pack("<I", table_va))
+
+    labels["loop"] = len(code)
+    # mov edi, [ebx]; test edi, edi; jz done
+    emit(b"\x8b\x3b\x85\xff")
+    jcc8(0x74, "done")
+    # mov ecx, [ebx+4]; add ebx, 8
+    emit(b"\x8b\x4b\x04\x83\xc3\x08")
+    # mov edx, [esp+0x1c]  (cchWideChar)
+    emit(b"\x8b\x54\x24\x1c")
+    # cmp edx, ecx; je cmp_exact
+    emit(b"\x39\xca")
+    jcc8(0x74, "cmp_exact")
+    # cmp edx, -1; je cmp_null
+    emit(b"\x83\xfa\xff")
+    jcc8(0x74, "cmp_null")
+    # dec edx; cmp edx, ecx; jne loop
+    emit(b"\x4a\x39\xca")
+    jcc8(0x75, "loop")
+
+    labels["cmp_null"] = len(code)
+    # mov esi, eax; cld; repz cmpsw; jne loop
+    emit(b"\x89\xc6\xfc\xf3\x66\xa7")
+    jcc8(0x75, "loop")
+    # cmp word ptr [esi], 0; jne loop; jmp set_gbk
+    emit(b"\x66\x83\x3e\x00")
+    jcc8(0x75, "loop")
+    jcc8(0xEB, "set_gbk")
+
+    labels["cmp_exact"] = len(code)
+    # mov esi, eax; cld; repz cmpsw; jne loop
+    emit(b"\x89\xc6\xfc\xf3\x66\xa7")
+    jcc8(0x75, "loop")
+
+    labels["set_gbk"] = len(code)
+    # mov dword ptr [esp+0x10], 936 (0x03A8 = GBK)
+    emit(b"\xc7\x44\x24\x10\xa8\x03\x00\x00")
+
+    labels["done"] = len(code)
+    # pop edi; pop esi; pop ebx
+    emit(b"\x5f\x5e\x5b")
+
+    labels["go_orig"] = len(code)
+    # jmp dword ptr [iat_wc2mb]
+    emit(b"\xff\x25" + struct.pack("<I", iat_wc2mb))
+
+    for pos, lbl in fixups:
+        rel = labels[lbl] - (pos + 1)
+        if not (-128 <= rel <= 127):
+            raise RuntimeError(f"wc2mb stub rel8 overflow for {lbl}: {rel}")
+        code[pos] = rel & 0xFF
+    return bytes(code)
+
+
+def fix_env_ini_default_name(game_dir: Path, default_fn: str, default_ln: str) -> bool:
+    """若游戏 Save/env.ini 已缓存旧版 Shift-JIS 默认主角姓名（在中文版中会显示为乱码），自动原位转为 GBK。"""
+    if not default_fn or not default_ln:
+        return False
+    env_ini = game_dir / "Save" / "env.ini"
+    if not env_ini.exists():
+        return False
+    try:
+        old_pair = default_fn.encode("cp932") + b"\x00" + default_ln.encode("cp932") + b"\x00"
+        new_pair = default_fn.encode("gbk") + b"\x00" + default_ln.encode("gbk") + b"\x00"
+    except UnicodeEncodeError:
+        return False
+    if old_pair == new_pair or len(old_pair) != len(new_pair):
+        return False
+    raw = env_ini.read_bytes()
+    if old_pair not in raw:
+        return False
+    env_ini.write_bytes(raw.replace(old_pair, new_pair, 1))
+    return True
+
+
+def patch_start_exe_dynamic(
+    src_exe: Path,
+    dst_exe: Path,
+    jp_title: str,
+    cn_window_title: str,
+    default_first_name: str = "",
+    default_last_name: str = "",
+) -> dict:
     """
     全自动动态扫描并修补 Atelier Kaguya Start.exe -> Start_chs.exe（零硬编码地址）。
     - 自动解析 PE32 段表与导入表
@@ -924,7 +1141,7 @@ def patch_start_exe_dynamic(src_exe: Path, dst_exe: Path, jp_title: str, cn_wind
         s = sec_off + i * 40
         name = buf[s : s + 8].rstrip(b"\x00").decode("latin1")
         vsz, va, rsz, ro = struct.unpack_from("<IIII", buf, s + 8)
-        info = {"name": name, "va": va, "vsz": vsz, "ro": ro, "rsz": rsz}
+        info = {"name": name, "va": va, "vsz": vsz, "ro": ro, "rsz": rsz, "hdr_off": s}
         sections.append(info)
         sec_by_name[name] = info
 
@@ -948,14 +1165,31 @@ def patch_start_exe_dynamic(src_exe: Path, dst_exe: Path, jp_title: str, cn_wind
     rdata_start = rdata_sec["ro"]
     rdata_end = rdata_sec["ro"] + rdata_sec["rsz"]
 
-    # 定位 .text 末尾纯零代码洞
+    # 定位 .text 末尾纯零代码洞 & .rdata 末尾纯零只读数据洞
+    # 关键：必须从 max(最后一个非零字节+4, sec_start + VirtualSize) 之后开始分配，
+    # 严禁侵占区段 VirtualSize 内的末尾 \x00（例如合并在 .rdata 末尾的导入函数名 UnregisterClassA\0 结束符）！
     z = text_end
     while z > text_start and buf[z - 1] == 0:
         z -= 1
-    cave_start = (z + 3) & ~3
+    cave_start = (max(z + 4, text_start + text_sec["vsz"]) + 3) & ~3
     cave_free = text_end - cave_start
     if cave_free < 128:
         raise RuntimeError(f".text 末尾代码洞空间不足: {cave_free} 字节")
+
+    zr = rdata_end
+    while zr > rdata_start and buf[zr - 1] == 0:
+        zr -= 1
+    rcave_start = (max(zr + 4, rdata_start + rdata_sec["vsz"]) + 3) & ~3
+    rcave_cur = rcave_start
+
+    def alloc_rdata(payload: bytes) -> int | None:
+        nonlocal rcave_cur
+        if rcave_cur + len(payload) <= rdata_end:
+            off = rcave_cur
+            buf[off : off + len(payload)] = payload
+            rcave_cur = (off + len(payload) + 3) & ~3
+            return off
+        return None
 
     # 解析导入表，动态获取目标 API 的 IAT 虚拟地址
     iat_map = {}
@@ -1075,25 +1309,61 @@ def patch_start_exe_dynamic(src_exe: Path, dst_exe: Path, jp_title: str, cn_wind
                 p += 6
         return cnt
 
-    # (a) WideCharToMultiByte stub (21 bytes)
+    # (a) WideCharToMultiByte stub
+    #     若存在主角默认姓名（苗字/名前），将其 UTF-16LE 登记表写入 .rdata 数据洞，
+    #     让默认姓名改走 CP936(GBK) 避免乱码，同时其余全部字符串维持 CP932(Shift-JIS)。
     iat_wc2mb = iat_map["WideCharToMultiByte"]
     cave_wc2mb = cur
-    stub_wc2mb = b"\x83\x7c\x24\x04\x03\x75\x08\xc7\x44\x24\x04\xa4\x03\x00\x00\xff\x25" + struct.pack("<I", iat_wc2mb)
+    gbk_exempt_names = []
+    for nm in (default_first_name, default_last_name):
+        if nm and nm not in gbk_exempt_names:
+            try:
+                nm.encode("gbk")
+                gbk_exempt_names.append(nm)
+            except UnicodeEncodeError:
+                pass
+
+    stub_wc2mb = None
+    if gbk_exempt_names and (cur + 112 <= text_end):
+        entries = []
+        ok_alloc = True
+        for nm in gbk_exempt_names:
+            wbytes = nm.encode("utf-16le") + b"\x00\x00"
+            off = alloc_rdata(wbytes)
+            if off is None:
+                ok_alloc = False
+                break
+            entries.append((foff_to_va(off), len(nm)))
+        if ok_alloc and entries:
+            tbl_bytes = b"".join(struct.pack("<II", va, ln) for va, ln in entries) + b"\x00" * 8
+            tbl_off = alloc_rdata(tbl_bytes)
+            if tbl_off is not None:
+                cand_stub = _build_wc2mb_stub(iat_wc2mb, foff_to_va(tbl_off))
+                if cur + len(cand_stub) <= text_end:
+                    stub_wc2mb = cand_stub
+                    report["default_names_gbk_fixed"] = gbk_exempt_names
+
+    if stub_wc2mb is None:
+        stub_wc2mb = b"\x83\x7c\x24\x04\x03\x75\x08\xc7\x44\x24\x04\xa4\x03\x00\x00\xff\x25" + struct.pack("<I", iat_wc2mb)
+
     buf[cave_wc2mb : cave_wc2mb + len(stub_wc2mb)] = stub_wc2mb
     cur = (cave_wc2mb + len(stub_wc2mb) + 3) & ~3
     report["wc2mb_sites"] = redirect_iat_calls(iat_wc2mb, cave_wc2mb)
 
-    # (b) 窗口标题修复桩（仅当游戏日文标题转 CP932 >= 4 字节且代码洞有足够空间时自动注入）
+    # (b) 窗口标题修复桩（标题字符串优先放入 .rdata 数据洞以节省 .text 空间）
     jp_prefix4 = jp_title.encode("cp932", errors="ignore")[:4]
     title_gbk = cn_window_title.encode("gbk", errors="replace") + b"\x00"
     if len(jp_prefix4) == 4 and "CreateWindowExA" in iat_map and "SetWindowTextA" in iat_map:
-        needed = 36 + 36 + len(title_gbk)
-        if cur + needed <= text_end:
+        title_off = alloc_rdata(title_gbk)
+        need_text = 72 if title_off is not None else (72 + len(title_gbk))
+        if cur + need_text <= text_end:
             cave_cwin = cur; cur = (cur + 33 + 3) & ~3
             cave_stxt = cur; cur = (cur + 33 + 3) & ~3
-            cave_title = cur
-            title_va = foff_to_va(cave_title)
-            buf[cave_title : cave_title + len(title_gbk)] = title_gbk
+            if title_off is None:
+                title_off = cur
+                buf[title_off : title_off + len(title_gbk)] = title_gbk
+                cur = (title_off + len(title_gbk) + 3) & ~3
+            title_va = foff_to_va(title_off)
 
             def make_title_stub(arg_disp: int, iat_va: int) -> bytes:
                 return (
@@ -1112,6 +1382,14 @@ def patch_start_exe_dynamic(src_exe: Path, dst_exe: Path, jp_title: str, cn_wind
             report["cwin_sites"] = redirect_iat_calls(iat_map["CreateWindowExA"], cave_cwin)
             report["stxt_sites"] = redirect_iat_calls(iat_map["SetWindowTextA"], cave_stxt)
             report["window_title"] = cn_window_title
+
+    # 确保扩展写入 .text / .rdata 尾洞后，区段 VirtualSize 覆盖实际写入范围
+    used_text_vsz = cur - text_start
+    if used_text_vsz > text_sec["vsz"]:
+        struct.pack_into("<I", buf, text_sec["hdr_off"] + 8, used_text_vsz)
+    used_rdata_vsz = rcave_cur - rdata_start
+    if used_rdata_vsz > rdata_sec["vsz"]:
+        struct.pack_into("<I", buf, rdata_sec["hdr_off"] + 8, used_rdata_vsz)
 
     # 5. 动态定位并汉化 .rdata 里的硬编码 UI/弹窗/履历括号字符串
     rdata_ui_cnt = 0
@@ -1282,7 +1560,7 @@ def write_ai_prompt_doc(workdir: Path, cfg: dict, counts: tuple[int, int, int] |
             f"1. The TSV file is tab-separated with 3 columns: ID, Original_JP, Translation.\n"
             f"2. Never modify column 1 (ID) or column 2 (Original_JP), never add/remove rows, and never insert raw Tabs or raw newlines.\n"
             f"3. Put natural, fluent translated text inside the 【】 brackets in column 3 (e.g. 【Hello.\\n】).\n"
-            f"4. Preserve escaped line breaks \\n properly (especially trailing \\n when present in the original text).\n"
+            f"4. Preserve escaped line breaks \\n properly (especially trailing \\n when present in the original text); keep each entry to at most 3 lines (4+ lines will overflow the textbox).\n"
             f"5. Preserve placeholders {{FN}} (protagonist first name, default: {fn}) and {{LN}} (last name, default: {ln}) verbatim.\n"
             f"6. Use standard ASCII or GBK-compatible punctuation so the game engine renders every character cleanly.\n"
             f"7. Keep character names, pronouns, and tone consistent throughout the story.\n"
@@ -1309,7 +1587,7 @@ def write_ai_prompt_doc(workdir: Path, cfg: dict, counts: tuple[int, int, int] |
             f"1. 文件采用制表符（Tab）分隔，共 3 列：编号、日文原文、中文译文。\n"
             f"2. 严禁修改第 1 列（编号）和第 2 列（日文原文），严禁增删行数，严禁在译文中插入真实的 Tab 或真实换行。\n"
             f"3. 将自然流畅的简体中文译文填入第 3 列的【】括号内部（例如：【你好。\\n】）。\n"
-            f"4. 若原文包含换行转义符 \\n，译文也须合理保留 \\n（尤其原文末尾有 \\n 时，译文末尾也保留 \\n）；单行尽量不超过 34 个汉字，避免游戏对话框溢出。\n"
+            f"4. 若原文包含换行转义符 \\n，译文也须合理保留 \\n（尤其原文末尾有 \\n 时，译文末尾也保留 \\n）；每条对白最多 3 行（达到 4 行及以上会超出文本框），单行尽量不超过 34 个汉字。\n"
             f"5. 占位符 {{FN}} 代表主角名字（默认：{fn}），{{LN}} 代表主角姓氏（默认：{ln}），必须原样保留占位符，绝不可删改或翻成中文。\n"
             f"6. 游戏采用 GBK 编码显示，请使用常见简体中文标点（如“”……——～·☆），避免使用生僻颜文字或无法用 GBK 编码的冷门符号。\n"
             f"7. 人名、称呼与语气保持前后统一；对话自然贴合角色性格，不生硬机翻。\n"
@@ -1424,7 +1702,15 @@ def cmd_init(args):
     orig_exe = bak_dir / "Start.exe"
     chs_exe = workdir / "Start_chs.exe"
     if orig_exe.exists():
-        exe_report = patch_start_exe_dynamic(orig_exe, chs_exe, params["title"], cn_title)
+        exe_report = patch_start_exe_dynamic(
+            orig_exe,
+            chs_exe,
+            params["title"],
+            cn_title,
+            default_first_name=params.get("default_first_name", ""),
+            default_last_name=params.get("default_last_name", ""),
+        )
+        fix_env_ini_default_name(game_dir, params.get("default_first_name", ""), params.get("default_last_name", ""))
         if is_en:
             print(f"  [Patched] {chs_exe} ({chs_exe.stat().st_size:,} bytes)")
             print(f"    - message.dat -> message.chs : {exe_report['message_dat_patched']}")
@@ -1497,11 +1783,21 @@ def cmd_check(args):
         if r["cn_raw"] and not (r["cn_raw"].startswith("【") and r["cn_raw"].endswith("】"))
     ]
     missing_nl = [r for r in rows if r["id"].startswith("MSG_") and r["cn"] and r["jp"].endswith("\\n") and not r["cn"].endswith("\\n")]
+    rules = load_prefs().get("warn_rules", DEFAULT_WARN_RULES)
+    max_chars = rules["max_chars_per_line"]
+    max_lines = rules["max_lines"]
+    fn_def = cfg["params"]["default_first_name"]
+    ln_def = cfg["params"]["default_last_name"]
     missing_ph = [
         r for r in rows
-        if r["cn"] and (("{FN}" in r["jp"] and "{FN}" not in r["cn"]) or ("{LN}" in r["jp"] and "{LN}" not in r["cn"]))
+        if r["cn"] and (
+            (rules["check_missing_fn"] and "{FN}" in r["jp"] and "{FN}" not in r["cn"])
+            or (rules["check_missing_ln"] and "{LN}" in r["jp"] and "{LN}" not in r["cn"])
+        )
     ]
     long_lines = []
+    too_many_lines = []
+    total_overflows = []
     non_gbk = Counter()
     unmapped = Counter()
     unmapped_hits = []
@@ -1509,23 +1805,34 @@ def cmd_check(args):
     for r in rows:
         if not r["cn"]:
             continue
-        txt = unescape_tsv(r["cn"]).replace("{FN}", cfg["params"]["default_first_name"]).replace("{LN}", cfg["params"]["default_last_name"])
-        for seg in txt.split("\n"):
-            if len(seg) > 36:
-                long_lines.append((r["line"], r["id"], len(seg), seg[:40]))
-        bad_chs = []
-        for ch in txt:
-            try:
-                ch.encode("gbk")
-            except UnicodeEncodeError:
-                if ch in GBK_FALLBACK_MAP:
-                    non_gbk[f"{ch}->{GBK_FALLBACK_MAP[ch]}"] += 1
-                else:
-                    unmapped[ch] += 1
-                    if ch not in bad_chs:
-                        bad_chs.append(ch)
-        if bad_chs:
-            unmapped_hits.append((r["line"], r["id"], "".join(bad_chs), r["cn"][:36]))
+        txt = unescape_tsv(r["cn"]).replace("{FN}", fn_def).replace("{LN}", ln_def)
+        trimmed = txt[:-1] if txt.endswith("\n") else txt
+        lines = trimmed.split("\n")
+        if rules["check_max_lines"] and len(lines) > max_lines:
+            too_many_lines.append((r["line"], r["id"], len(lines), r["cn"][:44]))
+        if rules["check_max_chars"]:
+            for seg in lines:
+                if len(seg) > max_chars:
+                    long_lines.append((r["line"], r["id"], len(seg), seg[:40]))
+                    break
+        if rules["check_total_overflow"]:
+            _, can_fit, tot_len, cap = reflow_tsv_text(r["cn"], fn_def, ln_def, max_chars, max_lines)
+            if not can_fit:
+                total_overflows.append((r["line"], r["id"], tot_len, cap, r["cn"][:40]))
+        if rules["check_non_gbk"]:
+            bad_chs = []
+            for ch in txt:
+                try:
+                    ch.encode("gbk")
+                except UnicodeEncodeError:
+                    if ch in GBK_FALLBACK_MAP:
+                        non_gbk[f"{ch}->{GBK_FALLBACK_MAP[ch]}"] += 1
+                    else:
+                        unmapped[ch] += 1
+                        if ch not in bad_chs:
+                            bad_chs.append(ch)
+            if bad_chs:
+                unmapped_hits.append((r["line"], r["id"], "".join(bad_chs), r["cn"][:36]))
 
     print(f"=== TSV 质量体检报告：{cfg['safe_name']} ({tsv_path.name}) ===")
     print(f"  翻译进度      : {filled:,} / {total:,} ({filled / max(1, total) * 100:.2f}%) | 留空未翻: {empty:,}")
@@ -1533,7 +1840,9 @@ def cmd_check(args):
     print(f"  括号格式异常  : {len(bad_brackets)}")
     print(f"  缺末尾 \\n 行  : {len(missing_nl)}（导入时会自动补齐）")
     print(f"  漏占位符行    : {len(missing_ph)}（{{FN}}/{{LN}}）")
-    print(f"  超长行(>36字) : {len(long_lines)}")
+    print(f"  行数超限(>{max_lines}行): {len(too_many_lines)}")
+    print(f"  超长行(>{max_chars}字) : {len(long_lines)}")
+    print(f"  容量超限(>{max_lines*max_chars}字): {len(total_overflows)}")
     print(f"  自动兼容映射  : {dict(non_gbk) if non_gbk else '无'}")
     print(f"  未知缺字(?风险): {dict(unmapped) if unmapped else '0 个（安全！）'}")
 
@@ -1550,9 +1859,11 @@ def cmd_check(args):
     show_locs("括号未成对包裹", [(r["line"], r["id"], f"译文应放在【】内：{r['cn_raw'][:36]}") for r in bad_brackets])
     show_locs("漏占位符 {FN}/{LN}", [(r["line"], r["id"], f"原文含占位符但译文丢失：{r['cn'][:36]}") for r in missing_ph])
     show_locs("GBK 缺字（会变成 ?）", [(lno, tid, f"无法编码字符「{chs}」-> {snip}") for lno, tid, chs, snip in unmapped_hits])
-    show_locs("超长行(>36字)", [(lno, tid, f"{ln}字 -> {snip}") for lno, tid, ln, snip in long_lines])
+    show_locs(f"行数超限(>{max_lines}行)", [(lno, tid, f"{ln}行 -> {snip}") for lno, tid, ln, snip in too_many_lines])
+    show_locs(f"超长行(>{max_chars}字)", [(lno, tid, f"{ln}字 -> {snip}") for lno, tid, ln, snip in long_lines])
+    show_locs("容量超限（请修改单行字符上限）", [(lno, tid, f"共{tl}字>{cap}字 -> {snip}") for lno, tid, tl, cap, snip in total_overflows])
 
-    if not bad_cols and not bad_brackets and not missing_ph and not unmapped_hits:
+    if not bad_cols and not bad_brackets and not missing_ph and not unmapped_hits and not too_many_lines and not long_lines and not total_overflows:
         print("\n  体检通过：未发现会破坏格式或导致乱码的严重问题！")
 
 
@@ -1770,6 +2081,17 @@ def cmd_import(args):
         print(f"    应用译文={stats['applied']:,} | 留空保留原文={stats['kept_orig']:,} | 无法编码替问号={stats['unknown_q']} | 兼容替换={dict(stats['mapped'])}")
 
     chs_exe_src = workdir / "Start_chs.exe"
+    orig_exe = bak_dir / "Start.exe"
+    if orig_exe.exists():
+        params_cfg = cfg.get("params", {})
+        patch_start_exe_dynamic(
+            orig_exe,
+            chs_exe_src,
+            params_cfg.get("title", ""),
+            cfg.get("cn_window_title", safe_name),
+            default_first_name=params_cfg.get("default_first_name", ""),
+            default_last_name=params_cfg.get("default_last_name", ""),
+        )
     pack_files = ["message.chs"]
     if chs_exe_src.exists():
         shutil.copy2(chs_exe_src, patch_dir / "Start_chs.exe")
@@ -1821,6 +2143,9 @@ def cmd_import(args):
             if fn in pack_files:
                 shutil.copy2(patch_dir / fn, game_dir / fn)
                 print(f"  [Deployed]      {game_dir / fn}" if is_en else f"  [已部署至游戏] {game_dir / fn}")
+        params_cfg = cfg.get("params", {})
+        if fix_env_ini_default_name(game_dir, params_cfg.get("default_first_name", ""), params_cfg.get("default_last_name", "")):
+            print("  [Fixed Save]    Updated cached default protagonist name in Save/env.ini" if is_en else "  [已修复存档名] 已自动将 Save/env.ini 缓存的默认主角姓名转为 GBK")
 
 
 def cmd_restore(args):

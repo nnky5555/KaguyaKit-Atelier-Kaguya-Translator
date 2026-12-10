@@ -9,3 +9,5 @@ dist/
 *.zip
 *_汉化工程/
 *_L10n_Project/
+local_llm/
+release_v1.02/

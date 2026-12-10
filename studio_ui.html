@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>KaguyaKit v1.01 · 竹子社汉化工作台</title>
+<title>KaguyaKit v1.02 · 竹子社汉化工作台</title>
 <style>
   :root {
     --bg: #f6f8fb;
@@ -132,8 +132,51 @@
   .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
   .btn-soft { background: var(--soft-bg); color: var(--soft-fg); border-color: var(--soft-bd); }
   .btn-soft:hover:not(:disabled) { background: var(--soft-hover); }
+  .btn-green { background: #10b981; color: #fff; border-color: #10b981; font-weight: 600; }
+  .btn-green:hover:not(:disabled) { background: #059669; border-color: #059669; }
+  .btn-amber { background: #f59e0b; color: #fff; border-color: #f59e0b; font-weight: 600; }
+  .btn-amber:hover:not(:disabled) { background: #d97706; border-color: #d97706; }
   .btn-danger { color: var(--danger); }
   .btn-sm { height: 26px; padding: 0 8px; font-size: 12px; }
+  .llm-card {
+    background: var(--subbar); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; margin-bottom: 12px; font-size: 12.5px; line-height: 1.65;
+  }
+  .deploy-box {
+    background: var(--soft-bg); border: 1px solid var(--soft-bd); border-radius: 8px;
+    padding: 11px 13px; margin-bottom: 12px; font-size: 12.5px; line-height: 1.6;
+  }
+  .deploy-title { font-weight: 700; color: var(--text-strong); margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .deploy-pbar-wrap { margin: 8px 0 6px; }
+  .deploy-pbar { height: 8px; border-radius: 99px; background: var(--pbar-bg); overflow: hidden; }
+  .deploy-pbar > i { display: block; height: 100%; width: 0%; background: #10b981; transition: width .2s; }
+  .deploy-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+  .deploy-ready-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--green-bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 11px; margin-bottom: 12px; font-size: 12.5px; color: var(--green);
+  }
+  .llm-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .llm-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .field-group select, .field-group textarea {
+    width: 100%; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 13px; outline: none; background: var(--input-bg); color: var(--text); font-family: inherit;
+  }
+  .field-group select { height: 34px; }
+  .field-group textarea { min-height: 70px; resize: vertical; line-height: 1.5; }
+  .llm-preview {
+    background: var(--log-bg); border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px 10px; max-height: 145px; overflow-y: auto; font-size: 12px; line-height: 1.5;
+  }
+  .llm-pair { padding: 4px 0; border-bottom: 1px dashed var(--border); }
+  .llm-pair:last-child { border-bottom: none; }
+  .llm-pair .jp { color: var(--muted); }
+  .llm-pair .cn { color: var(--text-strong); font-weight: 500; }
+  .pulse-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: #22c55e; margin-right: 4px; animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
 
   /* 下拉菜单 */
   .menu-wrap { position: relative; display: inline-block; }
@@ -240,6 +283,28 @@
   .st-ok { background: var(--green-bg); color: var(--green); }
   .st-empty { background: var(--chip-bg); color: var(--muted); }
   .st-warn { background: var(--amber-bg); color: var(--amber); cursor: help; }
+  .line-meter {
+    font-size: 11.5px; padding: 2px 7px; border-radius: 99px;
+    background: var(--chip-bg); color: var(--muted); font-weight: 500;
+  }
+  .line-meter.over { background: var(--amber-bg); color: var(--amber); font-weight: 600; }
+  .rule-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px;
+    margin-bottom: 8px; background: var(--subbar);
+  }
+  .rule-check {
+    display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text);
+    cursor: pointer; user-select: none; margin: 0; font-weight: 500;
+  }
+  .rule-check input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--primary); cursor: pointer; }
+  .rule-num-wrap { display: flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); flex-shrink: 0; }
+  .rule-num {
+    width: 64px; height: 28px; padding: 0 7px; border: 1px solid var(--border);
+    border-radius: 5px; font-size: 13px; text-align: center;
+    background: var(--input-bg); color: var(--text); outline: none;
+  }
+  .rule-num:focus { border-color: var(--primary); }
 
   /* 空状态引导 */
   .empty-state {
@@ -307,13 +372,14 @@
 <div class="app">
   <!-- 顶部主栏 -->
   <div class="topbar">
-    <span class="brand">KaguyaKit <span class="brand-ver">v1.01</span></span>
+    <span class="brand">KaguyaKit <span class="brand-ver">v1.02</span></span>
     <select id="targetSelect" class="target-select"></select>
     <button class="btn" id="btnBrowse" onclick="browseFolder()">选文件夹</button>
     <button class="btn btn-soft" id="btnLoad" onclick="openSelected()">运行 / 载入</button>
 
     <div class="spacer"></div>
 
+    <button class="btn btn-green" id="btnLocalLlm" onclick="openLlmModal()">本地模型翻译</button>
     <button class="btn" id="btnMcp" onclick="openMcpModal()">连接 AI (MCP)</button>
     <button class="btn btn-primary" id="btnExport" onclick="runExport()">打包补丁</button>
     <button class="btn" id="btnLaunch" onclick="launchGame()">启动中文版</button>
@@ -322,6 +388,9 @@
       <button class="btn" id="btnMore" onclick="toggleMenu('moreMenu')">更多 ▾</button>
       <div class="dropdown" id="moreMenu">
         <button id="miOpenFolder" onclick="openFolder()">打开工程文件夹</button>
+        <button id="miWarnRules" onclick="openWarnRulesModal()">定义告警规则</button>
+        <button id="miAutoReflow" onclick="runAutoReflow()">一键排版</button>
+        <div class="sep"></div>
         <button id="miTheme" onclick="toggleTheme()">🌙 切换为夜间模式</button>
         <button id="miLang" onclick="toggleLang()">🌐 Switch to English</button>
         <div class="sep"></div>
@@ -419,6 +488,47 @@
   </div>
 </div>
 
+<!-- 定义告警规则弹窗 -->
+<div class="modal-mask" id="warnRulesModal">
+  <div class="modal" style="width:500px">
+    <h3 id="rulesTitle">定义告警规则</h3>
+    <p id="rulesDesc">可自定义单行字符上限与行数上限，并自由勾选需要生效的告警规则（取消勾选即不生效）。</p>
+    <div class="rule-row">
+      <label class="rule-check"><input type="checkbox" id="ruleChkMaxChars" /><span id="ruleLblMaxChars">单行字符上限告警</span></label>
+      <div class="rule-num-wrap">
+        <span id="ruleUnitMaxCharsPre">超过</span>
+        <input type="number" class="rule-num" id="ruleMaxChars" min="1" max="200" value="25" />
+        <span id="ruleUnitMaxCharsPost">字符</span>
+      </div>
+    </div>
+    <div class="rule-row">
+      <label class="rule-check"><input type="checkbox" id="ruleChkMaxLines" /><span id="ruleLblMaxLines">行数上限告警</span></label>
+      <div class="rule-num-wrap">
+        <span id="ruleUnitMaxLinesPre">超过</span>
+        <input type="number" class="rule-num" id="ruleMaxLines" min="1" max="20" value="3" />
+        <span id="ruleUnitMaxLinesPost">行</span>
+      </div>
+    </div>
+    <div class="rule-row">
+      <label class="rule-check"><input type="checkbox" id="ruleChkMissingFn" /><span id="ruleLblMissingFn">缺少 {FN}（主角名字占位符）告警</span></label>
+    </div>
+    <div class="rule-row">
+      <label class="rule-check"><input type="checkbox" id="ruleChkMissingLn" /><span id="ruleLblMissingLn">缺少 {LN}（主角姓氏占位符）告警</span></label>
+    </div>
+    <div class="rule-row">
+      <label class="rule-check"><input type="checkbox" id="ruleChkNonGbk" /><span id="ruleLblNonGbk">GBK 缺字（可能显示为 ?）告警</span></label>
+    </div>
+    <div class="rule-row">
+      <label class="rule-check"><input type="checkbox" id="ruleChkTotalOverflow" /><span id="ruleLblTotalOverflow">超出总容量时告警「请修改单行字符上限」</span></label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="btnResetRules" onclick="resetWarnRules()" style="margin-right:auto">恢复默认</button>
+      <button class="btn" id="btnCancelRules" onclick="closeModal('warnRulesModal')">取消</button>
+      <button class="btn btn-primary" id="btnSaveRules" onclick="saveWarnRules()">保存并应用</button>
+    </div>
+  </div>
+</div>
+
 <!-- 通用日志弹窗 -->
 <div class="modal-mask" id="logModal">
   <div class="modal">
@@ -430,24 +540,141 @@
   </div>
 </div>
 
+<!-- 本地模型自动翻译与一键部署弹窗 -->
+<div class="modal-mask" id="llmModal">
+  <div class="modal" style="width:660px">
+    <h3 id="llmModalTitle">本地模型自动翻译（GalTransl-v4-4B · 无状态滑动窗口）</h3>
+    <p id="llmModalDesc">每次只携带「前几句上文 + 命中术语 + 当前 8 句」，翻完自动清空上下文并实时写入表格，<b>翻上万句也绝不爆上下文</b>。</p>
+
+    <div class="llm-card">
+      <div><b id="llmLblComponents">本地组件：</b><span id="llmCompBadge">检测中...</span></div>
+      <div><b id="llmLblEngine">引擎状态：</b><span id="llmEngineBadge">检测中...</span></div>
+      <div><b id="llmLblTask">翻译状态：</b><span id="llmTaskMsg">待命中</span></div>
+    </div>
+
+    <!-- 未部署时自动显示的一键部署卡片 -->
+    <div class="deploy-box" id="llmDeployBox" style="display:none">
+      <div class="deploy-title">
+        <span id="deployTitleText">一键部署同款本地翻译模型（首次使用需下载约 2.7 GB）</span>
+        <span style="font-size:11.5px;font-weight:500;color:var(--muted)">CC BY-NC-SA 4.0</span>
+      </div>
+      <div id="deployDescText" style="color:var(--muted);font-size:12px">
+        主程序默认轻量化不含大模型；点击下方部署将从 GitHub Releases 自动拉取精简版 <code>llama-server</code>（Vulkan GPU，约 31 MB）与 <code>GalTransl-v4-4B-2601-Q5_K_S</code> 两段分卷（约 2.63 GB，4G 显存可跑），支持断点续传与 SHA-256 自动拼合校验。
+      </div>
+      <div class="field-group" style="margin:8px 0 4px">
+        <label for="llmMirrorPrefix" id="lblMirrorPrefix" style="font-size:12px;margin-bottom:3px">GitHub 下载加速前缀（可选，留空为直连 / 系统代理）</label>
+        <input id="llmMirrorPrefix" style="height:30px;font-size:12.5px" placeholder="例如 https://gh-proxy.org/ （可留空）" />
+      </div>
+      <div class="deploy-pbar-wrap" id="deployPbarWrap" style="display:none">
+        <div class="deploy-pbar"><i id="deployPbarFill"></i></div>
+        <div id="deployStatusMsg" style="font-size:12px;margin-top:4px;color:var(--text)"></div>
+      </div>
+      <div class="deploy-actions">
+        <button class="btn btn-green" id="btnDeployLlm" onclick="startDeployLlm()">一键部署本地模型 (~2.7 GB)</button>
+        <button class="btn btn-amber" id="btnCancelDeploy" onclick="cancelDeployLlm()" style="display:none">暂停下载（保留断点）</button>
+        <button class="btn" id="btnImportGguf" onclick="importLocalGguf()">导入已有 .gguf 模型</button>
+      </div>
+    </div>
+
+    <!-- 已就绪时的紧凑提示栏 -->
+    <div class="deploy-ready-bar" id="llmReadyBar" style="display:none">
+      <span id="llmReadyText">✅ 本地 Vulkan 推理引擎与模型已就绪</span>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-sm" id="btnDeployOfficial" onclick="startDeployLlm(true)" style="display:none">补充官方 GalTransl 模型</button>
+        <button class="btn btn-sm" id="btnImportGgufReady" onclick="importLocalGguf()">导入其他 .gguf</button>
+      </div>
+    </div>
+
+    <div class="llm-row">
+      <div class="field-group">
+        <label for="llmMode" id="lblLlmMode">运行模式</label>
+        <select id="llmMode" onchange="toggleLlmModeFields()">
+          <option value="builtin" id="optModeBuiltin">内置绿色版 llama-server（推荐，全自动）</option>
+          <option value="custom" id="optModeCustom">自定义 OpenAI 兼容接口（Ollama / LM Studio 等）</option>
+        </select>
+      </div>
+      <div class="field-group" id="llmModelSelectWrap">
+        <label for="llmModelSelect" id="lblLlmModelSelect">本地模型文件（local_llm/models）</label>
+        <select id="llmModelSelect"></select>
+      </div>
+    </div>
+
+    <div id="llmCustomFields" style="display:none">
+      <div class="llm-row">
+        <div class="field-group">
+          <label for="llmBaseUrl" id="lblLlmBaseUrl">接口地址（Base URL）</label>
+          <input id="llmBaseUrl" value="http://127.0.0.1:18080/v1" placeholder="http://127.0.0.1:11434/v1" />
+        </div>
+        <div class="field-group">
+          <label for="llmModelName" id="lblLlmModelName">模型名称</label>
+          <input id="llmModelName" value="GalTransl-v4-4B" placeholder="GalTransl-v4-4B" />
+        </div>
+      </div>
+    </div>
+
+    <div class="llm-row-3">
+      <div class="field-group">
+        <label for="llmBatchSize" id="lblLlmBatchSize">每批句数（推荐 7~10）</label>
+        <input id="llmBatchSize" type="number" min="1" max="15" value="8" />
+      </div>
+      <div class="field-group">
+        <label for="llmHistLines" id="lblLlmHistLines">滑动上文句数（防爆上下文）</label>
+        <input id="llmHistLines" type="number" min="0" max="8" value="5" />
+      </div>
+      <div class="field-group">
+        <label for="llmCtxSize" id="lblLlmCtxSize">显存上下文上限（4G显存推荐2048）</label>
+        <select id="llmCtxSize">
+          <option value="2048" selected>2048（4G显存最快最稳）</option>
+          <option value="4096">4096（更长窗口）</option>
+          <option value="6144">6144</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label for="llmGlossary" id="lblLlmGlossary">自定义人名 / 术语表（可选，每行一条，格式：日文->中文 #备注；已翻好的角色名会自动加入）</label>
+      <textarea id="llmGlossary" placeholder="彩葉->彩叶 #姐姐&#10;琉奈->琉奈 #女角色"></textarea>
+    </div>
+
+    <div class="field-group" id="llmPreviewWrap" style="display:none">
+      <label id="lblLlmPreview">最新实时译文预览</label>
+      <div class="llm-preview" id="llmPreviewBox"></div>
+    </div>
+
+    <div class="modal-foot">
+      <button class="btn btn-danger" id="btnStopEngine" onclick="stopLlmEngine()">关闭引擎释放显存</button>
+      <div class="spacer"></div>
+      <button class="btn btn-amber" id="btnPauseLlm" onclick="pauseLlmTask()" style="display:none">暂停翻译</button>
+      <button class="btn btn-green" id="btnStartLlm" onclick="startLlmTask()">开始 / 继续翻译</button>
+      <button class="btn" id="btnHideLlm" onclick="closeModal('llmModal')">隐藏窗口（后台继续）</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
 const I18N = {
   zh: {
-    docTitle: 'KaguyaKit v1.01 · 竹子社汉化工作台',
+    docTitle: 'KaguyaKit v1.02 · 竹子社汉化工作台',
     selectEmpty: '（点击右侧「选文件夹」选择游戏）',
     tagProject: '[工程] ',
     tagGame: '[游戏] ',
     btnBrowse: '选文件夹',
     btnLoad: '运行 / 载入',
     btnLoading: '处理中...',
+    btnLocalLlm: '本地模型翻译',
+    btnLocalLlmReady: '本地模型 (已就绪)',
+    btnLocalLlmRunning: n => `翻译中 (${n})`,
+    btnLocalLlmDeploying: p => `部署中 (${p}%)`,
     btnMcp: '连接 AI (MCP)',
     btnExport: '打包补丁',
     btnExporting: '打包中...',
     btnLaunch: '启动中文版',
     btnMore: '更多 ▾',
     miOpenFolder: '打开工程文件夹',
+    miWarnRules: '定义告警规则',
+    miAutoReflow: '一键排版',
     miToDark: '🌙 切换为夜间模式',
     miToLight: '☀ 切换为白天模式',
     miSwitchLang: '🌐 Switch to English',
@@ -477,6 +704,8 @@ const I18N = {
     clickToEdit: '点击输入中文译文...',
     btnAddNl: '+ 换行(\\n)', btnAddFn: '+ 主角名', btnSave: '保存',
     editHint: 'Ctrl+Enter 保存 · Tab 下一行 · Esc 取消',
+    lineCountOk: n => `当前 ${n} 行`,
+    lineCountOver: (n, ml) => `⚠ ${n} 行（超过上限 ${ml} 行）`,
     pageInfo: (m, ps) => `当前筛选共 ${m.toLocaleString()} 条（每页 ${ps} 条）`,
     pagePrev: '上一页', pageNext: '下一页', pagePrefix: '第 ', pageSuffix: ' 页',
     mcpTitle: '连接外部 AI Agent（通用 MCP 工具）',
@@ -484,7 +713,7 @@ const I18N = {
     mcpStep1: '1. 将下方配置粘贴到你的 Agent 的 MCP 设置中：',
     mcpPathHint: '提示：上方路径由程序在当前电脑自动识别生成；把工具分享给别人后，对方打开会自动显示对方电脑的路径。',
     mcpStep2: '2. 连上后，直接对你的 AI 说：',
-    mcpPrompt: '请使用 kaguya_translator MCP 工具先调用 kaguya_project_info 查看当前游戏与翻译规范，然后循环调用 kaguya_get_untranslated 拉取未翻译对白，翻成自然流畅的简体中文后调用 kaguya_submit_translations 写回（严格保留 \\n 与 {FN}/{LN} 占位符）。',
+    mcpPrompt: '请使用 kaguya_translator MCP 工具先调用 kaguya_project_info 查看当前游戏与翻译规范，然后循环调用 kaguya_get_untranslated 拉取未翻译对白，翻成自然流畅的简体中文后调用 kaguya_submit_translations 写回（严格保留 \\n 与 {FN}/{LN} 占位符，且每条译文不超过 3 行以免超出文本框）。',
     btnCopyCfg: '复制 MCP 配置', btnCopyPrompt: '复制 AI 指令', btnClose: '关闭', btnGotIt: '知道了',
     copiedCfg: '已复制 MCP 配置 JSON', copiedPrompt: '已复制 AI 指令',
     brandTitle: '自定义汉化署名与窗口标题',
@@ -508,21 +737,97 @@ const I18N = {
     toastLangSwitched: '已切换为简体中文',
     toastThemeDark: '已切换为夜间模式',
     toastThemeLight: '已切换为白天模式',
+    rulesTitle: '定义告警规则',
+    rulesDesc: '可自定义单行字符上限与行数上限，并自由勾选需要生效的告警规则（取消勾选即不生效）。',
+    ruleLblMaxChars: '单行字符上限告警',
+    ruleUnitMaxCharsPre: '超过',
+    ruleUnitMaxCharsPost: '字符',
+    ruleLblMaxLines: '行数上限告警',
+    ruleUnitMaxLinesPre: '超过',
+    ruleUnitMaxLinesPost: '行',
+    ruleLblMissingFn: '缺少 {FN}（主角名字占位符）告警',
+    ruleLblMissingLn: '缺少 {LN}（主角姓氏占位符）告警',
+    ruleLblNonGbk: 'GBK 缺字（可能显示为 ?）告警',
+    ruleLblTotalOverflow: '超出总容量时告警「请修改单行字符上限」',
+    btnResetRules: '恢复默认',
+    rulesSaved: '告警规则已更新并重新检测',
+    reflowDoneTitle: '一键排版完成',
+    reflowErrTitle: '一键排版失败',
+    reflowNone: '当前没有需要排版的告警译文',
+    reflowToastOk: n => `一键排版完成：已自动重排 ${n} 条告警译文`,
+    reflowReport: d => [
+      `当前排版上限：每行 ${d.max_chars} 字符 × 最多 ${d.max_lines} 行（总容量 ${d.max_chars * d.max_lines} 字符）`,
+      `扫描告警条目：${d.warned_total} 条（非告警译文均保持原样未动）`,
+      `成功自动重排：${d.reflowed} 条`,
+      `超出总容量未修改：${d.overflow_skipped} 条` + (d.overflow_skipped ? '（已保留原排版，并在告警中提示「请修改单行字符上限」）' : ''),
+      d.other_warn_skipped ? `其他类型告警未改排版：${d.other_warn_skipped} 条` : '',
+      d.overflow_ids && d.overflow_ids.length ? `\n超出总容量的条目示例：\n${d.overflow_ids.join(', ')}` : '',
+    ].filter(Boolean).join('\n'),
+    llmModalTitle: '本地模型自动翻译（GalTransl-v4-4B · 无状态滑动窗口）',
+    llmModalDesc: '每次只携带「前几句上文 + 命中术语 + 当前 8 句」，翻完自动清空上下文并实时写入表格，<b>翻上万句也绝不爆上下文</b>。',
+    llmLblComponents: '本地组件：',
+    llmLblEngine: '引擎状态：',
+    llmLblTask: '翻译状态：',
+    llmTaskIdle: '待命中',
+    deployTitleText: '一键部署同款本地翻译模型（首次使用需下载）',
+    deployDescText: '主程序默认轻量化不含大模型；点击下方部署将从 GitHub Releases 自动拉取精简版 <code>llama-server</code>（Vulkan GPU，约 31 MB）与 <code>GalTransl-v4-4B-2601-Q5_K_S</code> 两段分卷（约 2.63 GB，4G 显存可跑），支持断点续传与 SHA-256 自动拼合校验。',
+    lblMirrorPrefix: 'GitHub 下载加速前缀（可选，留空为直连 / 系统代理）',
+    mirrorPrefixPh: '例如 https://gh-proxy.org/ （可留空）',
+    btnDeployBoth: '一键部署本地模型 (~2.7 GB)',
+    btnDeployEngineOnly: '一键补充推理引擎 (~31 MB)',
+    btnDeployModelOnly: '一键下载默认模型 (~2.63 GB)',
+    btnCancelDeploy: '暂停下载（保留断点）',
+    btnImportGguf: '导入已有 .gguf 模型',
+    btnImportGgufReady: '导入其他 .gguf',
+    btnDeployOfficial: '补充官方 GalTransl 模型',
+    llmReadyText: '✅ 本地 Vulkan 推理引擎与模型已就绪',
+    lblLlmMode: '运行模式',
+    optModeBuiltin: '内置绿色版 llama-server（推荐，全自动）',
+    optModeCustom: '自定义 OpenAI 兼容接口（Ollama / LM Studio 等）',
+    lblLlmModelSelect: '本地模型文件（local_llm/models）',
+    lblLlmBaseUrl: '接口地址（Base URL）',
+    lblLlmModelName: '模型名称',
+    lblLlmBatchSize: '每批句数（推荐 7~10）',
+    lblLlmHistLines: '滑动上文句数（防爆上下文）',
+    lblLlmCtxSize: '显存上下文上限（4G显存推荐2048）',
+    lblLlmGlossary: '自定义人名 / 术语表（可选，每行一条，格式：日文->中文 #备注；已翻好的角色名会自动加入）',
+    llmGlossaryPh: '彩葉->彩叶 #姐姐\n琉奈->琉奈 #女角色',
+    lblLlmPreview: '最新实时译文预览',
+    btnStopEngine: '关闭引擎释放显存',
+    btnPauseLlm: '暂停翻译',
+    btnStartLlm: '开始 / 继续翻译',
+    btnHideLlm: '隐藏窗口（后台继续）',
+    toastDeployStart: '已开始后台部署本地模型，可查看实时进度...',
+    toastDeployPaused: '已暂停下载，已下载部分已保存，可随时断点续传',
+    toastDeployDone: '本地模型与引擎部署完成！',
+    toastImportStart: '正在导入本地模型文件...',
+    toastLlmStarted: '已启动本地模型翻译，表格将实时刷新！',
+    toastLlmPause: '正在等待本批写回并暂停...',
+    toastEngineStopped: '已关闭 llama-server 引擎并释放显存',
+    errLlmStart: '启动本地翻译失败',
+    errDeployTitle: '部署本地模型失败',
+    errImportTitle: '导入模型失败',
   },
   en: {
-    docTitle: 'KaguyaKit v1.01 · Atelier Kaguya Localization Studio',
+    docTitle: 'KaguyaKit v1.02 · Atelier Kaguya Localization Studio',
     selectEmpty: '(Click "Folder" to choose a game folder)',
     tagProject: '[Project] ',
     tagGame: '[Game] ',
     btnBrowse: 'Folder',
     btnLoad: 'Open / Init',
     btnLoading: 'Working...',
+    btnLocalLlm: 'Local AI Translate',
+    btnLocalLlmReady: 'Local AI (Ready)',
+    btnLocalLlmRunning: n => `Translating (${n})`,
+    btnLocalLlmDeploying: p => `Deploying (${p}%)`,
     btnMcp: 'Connect AI (MCP)',
     btnExport: 'Build Patch',
     btnExporting: 'Building...',
     btnLaunch: 'Launch Game',
     btnMore: 'More ▾',
     miOpenFolder: 'Open Project Folder',
+    miWarnRules: 'Alert Rules',
+    miAutoReflow: 'Auto-Reflow Warnings',
     miToDark: '🌙 Switch to Dark Mode',
     miToLight: '☀ Switch to Light Mode',
     miSwitchLang: '🌐 切换为简体中文',
@@ -552,6 +857,8 @@ const I18N = {
     clickToEdit: 'Click to type translation...',
     btnAddNl: '+ Newline(\\n)', btnAddFn: '+ {FN}', btnSave: 'Save',
     editHint: 'Ctrl+Enter Save · Tab Next · Esc Cancel',
+    lineCountOk: n => `${n} line${n === 1 ? '' : 's'}`,
+    lineCountOver: (n, ml) => `⚠ ${n} lines (max ${ml})`,
     pageInfo: (m, ps) => `${m.toLocaleString()} entries matched (${ps} / page)`,
     pagePrev: 'Prev', pageNext: 'Next', pagePrefix: 'Page ', pageSuffix: '',
     mcpTitle: 'Connect External AI Agent (Universal MCP)',
@@ -559,7 +866,7 @@ const I18N = {
     mcpStep1: '1. Paste this config into your Agent\'s MCP settings:',
     mcpPathHint: 'Note: The path above is auto-detected on this machine. When shared with others, it automatically shows their own local path.',
     mcpStep2: '2. Once connected, tell your AI Agent:',
-    mcpPrompt: 'Use the kaguya_translator MCP server: first call kaguya_project_info to read the game info and rules, then repeatedly call kaguya_get_untranslated to fetch batches of lines, translate them naturally, and call kaguya_submit_translations to save them back (strictly preserving \\n, {FN}, and {LN}).',
+    mcpPrompt: 'Use the kaguya_translator MCP server: first call kaguya_project_info to read the game info and rules, then repeatedly call kaguya_get_untranslated to fetch batches of lines, translate them naturally, and call kaguya_submit_translations to save them back (strictly preserving \\n, {FN}, and {LN}, and keeping each entry within 3 lines).',
     btnCopyCfg: 'Copy MCP Config', btnCopyPrompt: 'Copy AI Prompt', btnClose: 'Close', btnGotIt: 'OK',
     copiedCfg: 'MCP config JSON copied', copiedPrompt: 'AI prompt copied',
     brandTitle: 'Customize Translator ID & Window Title',
@@ -583,6 +890,76 @@ const I18N = {
     toastLangSwitched: 'Switched to English (new files will also use English)',
     toastThemeDark: 'Switched to Dark Mode',
     toastThemeLight: 'Switched to Light Mode',
+    rulesTitle: 'Configure Alert Rules',
+    rulesDesc: 'Customize max characters per line and max lines, and toggle which alert rules are active.',
+    ruleLblMaxChars: 'Max characters per line',
+    ruleUnitMaxCharsPre: 'Over',
+    ruleUnitMaxCharsPost: 'chars',
+    ruleLblMaxLines: 'Max lines per entry',
+    ruleUnitMaxLinesPre: 'Over',
+    ruleUnitMaxLinesPost: 'lines',
+    ruleLblMissingFn: 'Missing {FN} (first name token)',
+    ruleLblMissingLn: 'Missing {LN} (last name token)',
+    ruleLblNonGbk: 'Non-GBK unsupported characters',
+    ruleLblTotalOverflow: 'Total capacity overflow ("Please increase max chars/line")',
+    btnResetRules: 'Reset Defaults',
+    rulesSaved: 'Alert rules updated',
+    reflowDoneTitle: 'Auto-Reflow Complete',
+    reflowErrTitle: 'Auto-Reflow Failed',
+    reflowNone: 'No warned translations need reflowing',
+    reflowToastOk: n => `Auto-reflowed ${n} warned entries`,
+    reflowReport: d => [
+      `Limits: ${d.max_chars} chars/line × ${d.max_lines} lines (capacity ${d.max_chars * d.max_lines} chars)`,
+      `Warned entries scanned: ${d.warned_total} (non-warned entries untouched)`,
+      `Reflowed automatically: ${d.reflowed}`,
+      `Exceeded capacity (untouched): ${d.overflow_skipped}` + (d.overflow_skipped ? ' (flagged with "Please increase max chars/line")' : ''),
+      d.other_warn_skipped ? `Other non-layout warnings untouched: ${d.other_warn_skipped}` : '',
+      d.overflow_ids && d.overflow_ids.length ? `\nOverflow entry IDs:\n${d.overflow_ids.join(', ')}` : '',
+    ].filter(Boolean).join('\n'),
+    llmModalTitle: 'Local LLM Auto-Translate (GalTransl-v4-4B · Stateless Sliding Window)',
+    llmModalDesc: 'Each request sends only recent context + matched glossary + current 8 lines, then clears KV state — <b>never overflows context even on 10,000+ lines</b>.',
+    llmLblComponents: 'Components: ',
+    llmLblEngine: 'Engine Status: ',
+    llmLblTask: 'Task Status: ',
+    llmTaskIdle: 'Idle',
+    deployTitleText: 'One-Click Deploy Local Translation Model',
+    deployDescText: 'KaguyaKit stays ~13 MB by default without bundling large weights. Click below to auto-fetch the portable <code>llama-server</code> (Vulkan GPU, ~31 MB) and 2 split parts of <code>GalTransl-v4-4B-2601-Q5_K_S</code> (~2.63 GB, 4 GB VRAM friendly) from GitHub Releases with resume & SHA-256 verification.',
+    lblMirrorPrefix: 'GitHub Mirror Prefix (optional, leave blank for direct / system proxy)',
+    mirrorPrefixPh: 'e.g. https://gh-proxy.org/ (optional)',
+    btnDeployBoth: 'One-Click Deploy (~2.7 GB)',
+    btnDeployEngineOnly: 'Deploy Engine Only (~31 MB)',
+    btnDeployModelOnly: 'Download Default Model (~2.63 GB)',
+    btnCancelDeploy: 'Pause (Keep Resume Data)',
+    btnImportGguf: 'Import Local .gguf',
+    btnImportGgufReady: 'Import Another .gguf',
+    btnDeployOfficial: 'Get Official GalTransl Model',
+    llmReadyText: '✅ Local Vulkan engine and model are ready',
+    lblLlmMode: 'Mode',
+    optModeBuiltin: 'Built-in Portable llama-server (Recommended)',
+    optModeCustom: 'Custom OpenAI-Compatible API (Ollama / LM Studio, etc.)',
+    lblLlmModelSelect: 'Local Model (local_llm/models)',
+    lblLlmBaseUrl: 'Base URL',
+    lblLlmModelName: 'Model Name',
+    lblLlmBatchSize: 'Lines / Batch (7–10 recommended)',
+    lblLlmHistLines: 'Sliding Context Lines',
+    lblLlmCtxSize: 'Context Limit (2048 for 4GB VRAM)',
+    lblLlmGlossary: 'Custom Glossary (optional, one per line: JP->CN #note; translated names auto-added)',
+    llmGlossaryPh: '彩葉->彩叶 #sister\n琉奈->琉奈 #heroine',
+    lblLlmPreview: 'Recent Live Translations',
+    btnStopEngine: 'Stop Engine & Free VRAM',
+    btnPauseLlm: 'Pause',
+    btnStartLlm: 'Start / Resume',
+    btnHideLlm: 'Hide (Run in Background)',
+    toastDeployStart: 'Started deploying local model in background...',
+    toastDeployPaused: 'Deployment paused; partial downloads kept for resume.',
+    toastDeployDone: 'Local model & engine deployed successfully!',
+    toastImportStart: 'Importing local .gguf model...',
+    toastLlmStarted: 'Local translation started! Table updates live.',
+    toastLlmPause: 'Pausing after current batch...',
+    toastEngineStopped: 'Stopped llama-server and freed VRAM.',
+    errLlmStart: 'Failed to start local translation',
+    errDeployTitle: 'Deployment Failed',
+    errImportTitle: 'Import Failed',
   }
 };
 
@@ -621,11 +998,14 @@ function applyLang(lang) {
 
   setText('btnBrowse', 'btnBrowse');
   setText('btnLoad', 'btnLoad');
+  setText('btnLocalLlm', 'btnLocalLlm');
   setText('btnMcp', 'btnMcp');
   setText('btnExport', 'btnExport');
   setText('btnLaunch', 'btnLaunch');
   setText('btnMore', 'btnMore');
   setText('miOpenFolder', 'miOpenFolder');
+  setText('miWarnRules', 'miWarnRules');
+  setText('miAutoReflow', 'miAutoReflow');
   setText('miLang', 'miSwitchLang');
   setText('miRestore', 'miRestore');
   setText('miQuit', 'miQuit');
@@ -676,7 +1056,54 @@ function applyLang(lang) {
   document.getElementById('brandTitleInput').placeholder = t('brandTitlePh');
   setText('btnCancelBrand', 'btnCancel');
   setText('btnSaveBrand', 'btnSaveBrand');
+  setText('rulesTitle', 'rulesTitle');
+  setText('rulesDesc', 'rulesDesc');
+  setText('ruleLblMaxChars', 'ruleLblMaxChars');
+  setText('ruleUnitMaxCharsPre', 'ruleUnitMaxCharsPre');
+  setText('ruleUnitMaxCharsPost', 'ruleUnitMaxCharsPost');
+  setText('ruleLblMaxLines', 'ruleLblMaxLines');
+  setText('ruleUnitMaxLinesPre', 'ruleUnitMaxLinesPre');
+  setText('ruleUnitMaxLinesPost', 'ruleUnitMaxLinesPost');
+  setText('ruleLblMissingFn', 'ruleLblMissingFn');
+  setText('ruleLblMissingLn', 'ruleLblMissingLn');
+  setText('ruleLblNonGbk', 'ruleLblNonGbk');
+  setText('ruleLblTotalOverflow', 'ruleLblTotalOverflow');
+  setText('btnResetRules', 'btnResetRules');
+  setText('btnCancelRules', 'btnCancel');
+  setText('btnSaveRules', 'btnSaveBrand');
   setText('btnCloseLog', 'btnGotIt');
+
+  setText('llmModalTitle', 'llmModalTitle');
+  setHtml('llmModalDesc', 'llmModalDesc');
+  setText('llmLblComponents', 'llmLblComponents');
+  setText('llmLblEngine', 'llmLblEngine');
+  setText('llmLblTask', 'llmLblTask');
+  setText('deployTitleText', 'deployTitleText');
+  setHtml('deployDescText', 'deployDescText');
+  setText('lblMirrorPrefix', 'lblMirrorPrefix');
+  document.getElementById('llmMirrorPrefix').placeholder = t('mirrorPrefixPh');
+  setText('btnCancelDeploy', 'btnCancelDeploy');
+  setText('btnImportGguf', 'btnImportGguf');
+  setText('btnImportGgufReady', 'btnImportGgufReady');
+  setText('btnDeployOfficial', 'btnDeployOfficial');
+  setText('llmReadyText', 'llmReadyText');
+  setText('lblLlmMode', 'lblLlmMode');
+  setText('optModeBuiltin', 'optModeBuiltin');
+  setText('optModeCustom', 'optModeCustom');
+  setText('lblLlmModelSelect', 'lblLlmModelSelect');
+  setText('lblLlmBaseUrl', 'lblLlmBaseUrl');
+  setText('lblLlmModelName', 'lblLlmModelName');
+  setText('lblLlmBatchSize', 'lblLlmBatchSize');
+  setText('lblLlmHistLines', 'lblLlmHistLines');
+  setText('lblLlmCtxSize', 'lblLlmCtxSize');
+  setText('lblLlmGlossary', 'lblLlmGlossary');
+  document.getElementById('llmGlossary').placeholder = t('llmGlossaryPh');
+  setText('lblLlmPreview', 'lblLlmPreview');
+  setText('btnStopEngine', 'btnStopEngine');
+  setText('btnPauseLlm', 'btnPauseLlm');
+  setText('btnStartLlm', 'btnStartLlm');
+  setText('btnHideLlm', 'btnHideLlm');
+  if (typeof refreshLlmStatus === 'function') refreshLlmStatus(false);
 
   renderStatusBar();
   if (statusData && statusData.loaded && !editingId) renderTable();
@@ -907,6 +1334,42 @@ function renderTable() {
   tbody.innerHTML = html;
 }
 
+function countDisplayLines(raw) {
+  if (!raw) return 0;
+  let txt = raw.replace(/\\r/g, '\r').replace(/\\n/g, '\n').replace(/\\t/g, '\t');
+  if (txt.endsWith('\n')) txt = txt.slice(0, -1);
+  return txt.split('\n').length;
+}
+
+function getActiveWarnRules() {
+  const d = (statusData && statusData.warn_rules) || {};
+  return {
+    check_max_chars: d.check_max_chars !== undefined ? !!d.check_max_chars : true,
+    max_chars_per_line: Number(d.max_chars_per_line) || 25,
+    check_max_lines: d.check_max_lines !== undefined ? !!d.check_max_lines : true,
+    max_lines: Number(d.max_lines) || 3,
+    check_missing_fn: d.check_missing_fn !== undefined ? !!d.check_missing_fn : true,
+    check_missing_ln: d.check_missing_ln !== undefined ? !!d.check_missing_ln : true,
+    check_non_gbk: d.check_non_gbk !== undefined ? !!d.check_non_gbk : true,
+    check_total_overflow: d.check_total_overflow !== undefined ? !!d.check_total_overflow : true,
+  };
+}
+
+function updateLineMeter() {
+  const box = document.getElementById('editBox');
+  const meter = document.getElementById('lineMeter');
+  if (!box || !meter) return;
+  const n = countDisplayLines(box.value);
+  const rules = getActiveWarnRules();
+  if (rules.check_max_lines && n > rules.max_lines) {
+    meter.textContent = t('lineCountOver')(n, rules.max_lines);
+    meter.className = 'line-meter over';
+  } else {
+    meter.textContent = t('lineCountOk')(n);
+    meter.className = 'line-meter';
+  }
+}
+
 function beginEdit(tid, rowIndex) {
   if (editingId === tid) return;
   if (editingId) commitEdit(editingId, false);
@@ -924,12 +1387,15 @@ function beginEdit(tid, rowIndex) {
         <button class="btn btn-sm" onmousedown="event.preventDefault();insertTok('\\\\n')">${escHtml(t('btnAddNl'))}</button>
         <button class="btn btn-sm" onmousedown="event.preventDefault();insertTok('{FN}')">${escHtml(t('btnAddFn'))}</button>
         <button class="btn btn-sm btn-primary" onmousedown="event.preventDefault();commitEdit('${tid}', true)">${escHtml(t('btnSave'))}</button>
+        <span class="line-meter" id="lineMeter"></span>
         <span class="inline-hint">${escHtml(t('editHint'))}</span>
       </div>
     </div>`;
   const box = document.getElementById('editBox');
   box.focus();
   box.setSelectionRange(box.value.length, box.value.length);
+  updateLineMeter();
+  box.addEventListener('input', updateLineMeter);
   box.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       editingId = null;
@@ -954,6 +1420,7 @@ function insertTok(tok) {
   box.value = box.value.slice(0, s) + tok + box.value.slice(e);
   box.selectionStart = box.selectionEnd = s + tok.length;
   box.focus();
+  updateLineMeter();
 }
 
 async function commitEdit(tid, rerender=true) {
@@ -974,6 +1441,239 @@ function goPage(p) {
   curPage = Math.max(1, Math.min(totalPages, Number(p) || 1));
   fetchRows();
   document.getElementById('tableWrap').scrollTop = 0;
+}
+
+async function openLlmModal() {
+  document.getElementById('llmModal').classList.add('open');
+  await refreshLlmStatus(true);
+}
+
+function toggleLlmModeFields() {
+  const mode = document.getElementById('llmMode').value;
+  document.getElementById('llmModelSelectWrap').style.display = mode === 'builtin' ? '' : 'none';
+  document.getElementById('llmCustomFields').style.display = mode === 'custom' ? '' : 'none';
+}
+
+let lastModelListKey = null;
+let wasDeploying = false;
+async function refreshLlmStatus(populateFields = false) {
+  try {
+    const d = await api('/api/llm/status');
+    const eng = d.engine || {};
+    const dep = d.deploy || {};
+    const isEn = (curLang === 'en');
+
+    const btnTop = document.getElementById('btnLocalLlm');
+    if (dep.running) {
+      btnTop.innerHTML = `<span class="pulse-dot"></span>${escHtml(t('btnLocalLlmDeploying')(dep.percent || 0))}`;
+    } else if (d.running) {
+      btnTop.innerHTML = `<span class="pulse-dot"></span>${escHtml(t('btnLocalLlmRunning')(d.done_session))}`;
+    } else if (eng.status === 'ready') {
+      btnTop.textContent = t('btnLocalLlmReady');
+    } else {
+      btnTop.textContent = t('btnLocalLlm');
+    }
+
+    const compBadge = document.getElementById('llmCompBadge');
+    if (compBadge) {
+      const engTxt = dep.engine_installed
+        ? (isEn ? 'Engine ✓' : '推理引擎 ✓')
+        : (isEn ? 'Engine ✗ (~31 MB)' : '推理引擎 ✗（未安装，约 31 MB）');
+      const modTxt = dep.model_installed
+        ? (isEn ? `Model ✓ (${(eng.models || []).length})` : `本地模型 ✓（已检测到 ${(eng.models || []).length} 个）`)
+        : (isEn ? 'Model ✗ (~2.63 GB)' : '本地模型 ✗（未安装，约 2.63 GB）');
+      compBadge.textContent = `${engTxt}  ·  ${modTxt}`;
+      compBadge.style.color = dep.ready ? 'var(--green)' : 'var(--amber)';
+    }
+
+    const deployBox = document.getElementById('llmDeployBox');
+    const readyBar = document.getElementById('llmReadyBar');
+    if (deployBox && readyBar) {
+      const showDeployBox = !dep.ready || dep.running || (dep.phase === 'error' && !!dep.error);
+      deployBox.style.display = showDeployBox ? '' : 'none';
+      readyBar.style.display = showDeployBox ? 'none' : 'flex';
+      const btnOff = document.getElementById('btnDeployOfficial');
+      if (btnOff) btnOff.style.display = (dep.ready && !dep.default_model_installed) ? '' : 'none';
+
+      const btnDep = document.getElementById('btnDeployLlm');
+      const btnCan = document.getElementById('btnCancelDeploy');
+      const btnImp = document.getElementById('btnImportGguf');
+      if (btnDep && btnCan && btnImp) {
+        btnDep.disabled = !!dep.running || !!d.running;
+        btnImp.disabled = !!dep.running || !!d.running;
+        btnCan.style.display = dep.running ? '' : 'none';
+        if (!dep.engine_installed && !dep.model_installed) {
+          btnDep.textContent = t('btnDeployBoth');
+        } else if (!dep.engine_installed) {
+          btnDep.textContent = t('btnDeployEngineOnly');
+        } else {
+          btnDep.textContent = t('btnDeployModelOnly');
+        }
+      }
+
+      const pbarWrap = document.getElementById('deployPbarWrap');
+      const pbarFill = document.getElementById('deployPbarFill');
+      const depMsg = document.getElementById('deployStatusMsg');
+      if (pbarWrap && pbarFill && depMsg) {
+        const hasProgress = dep.running || dep.phase === 'error' || dep.phase === 'cancelled' || dep.phase === 'done';
+        pbarWrap.style.display = (hasProgress && dep.message) ? '' : 'none';
+        pbarFill.style.width = `${dep.percent || 0}%`;
+        depMsg.textContent = dep.message || '';
+        depMsg.style.color = dep.phase === 'error' ? 'var(--danger)' : (dep.phase === 'done' ? 'var(--green)' : 'var(--text)');
+      }
+    }
+
+    if (wasDeploying && !dep.running && dep.phase === 'done' && dep.ready) {
+      toast(t('toastDeployDone'));
+    }
+    wasDeploying = !!dep.running;
+
+    const badge = document.getElementById('llmEngineBadge');
+    if (badge) {
+      if (eng.status === 'ready') {
+        badge.textContent = isEn
+          ? `Ready · ${eng.device || 'GPU'} · ctx ${eng.ctx_size} · port ${eng.port}`
+          : `已就绪 · ${eng.device || 'GPU'} · 上下文 ${eng.ctx_size} · 端口 ${eng.port}`;
+        badge.style.color = 'var(--green)';
+      } else if (eng.status === 'starting') {
+        badge.textContent = isEn ? 'Loading model into GPU VRAM...' : '正在加载模型进显卡，请稍候几秒...';
+        badge.style.color = 'var(--amber)';
+      } else if (eng.status === 'error') {
+        badge.textContent = (isEn ? 'Error: ' : '启动出错：') + (eng.error || '');
+        badge.style.color = 'var(--danger)';
+      } else if (eng.server_found) {
+        badge.textContent = isEn
+          ? `Stopped (auto-starts on translate, ${(eng.models || []).length} model(s) found)`
+          : `未启动（点击“开始翻译”会自动拉起，共检测到 ${(eng.models || []).length} 个本地模型）`;
+        badge.style.color = 'var(--muted)';
+      } else {
+        badge.textContent = isEn
+          ? 'Not deployed yet — click "One-Click Deploy" below or switch to Custom API'
+          : '尚未部署本地引擎（请点击下方「一键部署」，或切换为自定义 OpenAI 接口）';
+        badge.style.color = 'var(--muted)';
+      }
+    }
+
+    const msgEl = document.getElementById('llmTaskMsg');
+    if (msgEl) msgEl.textContent = d.message || t('llmTaskIdle');
+
+    const sel = document.getElementById('llmModelSelect');
+    const mods = eng.models || [];
+    const modelKey = JSON.stringify(mods.map(m => `${m.path}:${m.size_mb}`));
+    if (sel && (populateFields || modelKey !== lastModelListKey)) {
+      const prev = sel.value;
+      sel.innerHTML = '';
+      if (!mods.length) {
+        sel.innerHTML = isEn
+          ? '<option value="">(No .gguf model deployed yet)</option>'
+          : '<option value="">（尚未部署 .gguf 模型文件）</option>';
+      } else {
+        for (const m of mods) {
+          const opt = document.createElement('option');
+          opt.value = m.path;
+          opt.textContent = `${m.name} (${m.size_mb} MB)`;
+          sel.appendChild(opt);
+        }
+        if (prev && mods.some(m => m.path === prev)) sel.value = prev;
+      }
+      lastModelListKey = modelKey;
+    }
+
+    if (populateFields && d.config) {
+      document.getElementById('llmMode').value = d.config.mode || 'builtin';
+      document.getElementById('llmBatchSize').value = d.config.batch_size || 8;
+      document.getElementById('llmHistLines').value = d.config.history_lines ?? 5;
+      if (d.config.custom_base_url) document.getElementById('llmBaseUrl').value = d.config.custom_base_url;
+      if (d.config.custom_model) document.getElementById('llmModelName').value = d.config.custom_model;
+      if (d.config.glossary_text && !document.getElementById('llmGlossary').value) {
+        document.getElementById('llmGlossary').value = d.config.glossary_text;
+      }
+      if (dep.mirror_prefix && !document.getElementById('llmMirrorPrefix').value) {
+        document.getElementById('llmMirrorPrefix').value = dep.mirror_prefix;
+      }
+      toggleLlmModeFields();
+    }
+
+    document.getElementById('btnStartLlm').style.display = d.running ? 'none' : '';
+    document.getElementById('btnPauseLlm').style.display = d.running ? '' : 'none';
+
+    const pairs = d.recent_pairs || [];
+    const wrap = document.getElementById('llmPreviewWrap');
+    const box = document.getElementById('llmPreviewBox');
+    if (pairs.length) {
+      wrap.style.display = '';
+      box.innerHTML = pairs.slice().reverse().map(p =>
+        `<div class="llm-pair"><div class="jp"><b>${escHtml(p.id)}</b> ${escHtml(p.jp)}</div><div class="cn">→ ${escHtml(p.cn)}</div></div>`
+      ).join('');
+    }
+  } catch (_) {}
+}
+
+async function startDeployLlm(forceModel = false) {
+  const mirrorPrefix = (document.getElementById('llmMirrorPrefix').value || '').trim();
+  try {
+    await api('/api/llm/deploy', 'POST', { mirror_prefix: mirrorPrefix, force_model: !!forceModel });
+    toast(t('toastDeployStart'));
+    await refreshLlmStatus(false);
+  } catch (e) {
+    showLog(t('errDeployTitle'), e.message);
+  }
+}
+
+async function cancelDeployLlm() {
+  try {
+    await api('/api/llm/deploy_cancel', 'POST', {});
+    toast(t('toastDeployPaused'));
+    await refreshLlmStatus(false);
+  } catch (e) { toast(e.message); }
+}
+
+async function importLocalGguf() {
+  try {
+    const d = await api('/api/llm/import_model', 'POST', {});
+    if (d.cancelled) return;
+    toast(t('toastImportStart'));
+    await refreshLlmStatus(false);
+  } catch (e) {
+    showLog(t('errImportTitle'), e.message);
+  }
+}
+
+async function startLlmTask() {
+  if (!statusData || !statusData.loaded) { toast(t('toastLoadFirst')); return; }
+  const payload = {
+    mode: document.getElementById('llmMode').value,
+    model_path: document.getElementById('llmModelSelect').value,
+    ctx_size: Number(document.getElementById('llmCtxSize').value) || 2048,
+    base_url: document.getElementById('llmBaseUrl').value.trim(),
+    model_name: document.getElementById('llmModelName').value.trim(),
+    batch_size: Number(document.getElementById('llmBatchSize').value) || 8,
+    history_lines: Number(document.getElementById('llmHistLines').value) || 5,
+    glossary_text: document.getElementById('llmGlossary').value,
+  };
+  try {
+    await api('/api/llm/start', 'POST', payload);
+    toast(t('toastLlmStarted'));
+    await refreshLlmStatus(false);
+  } catch (e) {
+    showLog(t('errLlmStart'), e.message);
+  }
+}
+
+async function pauseLlmTask() {
+  try {
+    await api('/api/llm/stop', 'POST', {});
+    toast(t('toastLlmPause'));
+    await refreshLlmStatus(false);
+  } catch (e) { toast(e.message); }
+}
+
+async function stopLlmEngine() {
+  try {
+    await api('/api/llm/stop_engine', 'POST', {});
+    toast(t('toastEngineStopped'));
+    await refreshLlmStatus(false);
+  } catch (e) { toast(e.message); }
 }
 
 function openMcpModal() {
@@ -1044,6 +1744,79 @@ async function launchGame() {
   } catch (e) { toast(e.message); }
 }
 
+function openWarnRulesModal() {
+  document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
+  const r = getActiveWarnRules();
+  document.getElementById('ruleChkMaxChars').checked = r.check_max_chars;
+  document.getElementById('ruleMaxChars').value = r.max_chars_per_line;
+  document.getElementById('ruleChkMaxLines').checked = r.check_max_lines;
+  document.getElementById('ruleMaxLines').value = r.max_lines;
+  document.getElementById('ruleChkMissingFn').checked = r.check_missing_fn;
+  document.getElementById('ruleChkMissingLn').checked = r.check_missing_ln;
+  document.getElementById('ruleChkNonGbk').checked = r.check_non_gbk;
+  document.getElementById('ruleChkTotalOverflow').checked = r.check_total_overflow;
+  document.getElementById('warnRulesModal').classList.add('open');
+}
+
+function resetWarnRules() {
+  document.getElementById('ruleChkMaxChars').checked = true;
+  document.getElementById('ruleMaxChars').value = 25;
+  document.getElementById('ruleChkMaxLines').checked = true;
+  document.getElementById('ruleMaxLines').value = 3;
+  document.getElementById('ruleChkMissingFn').checked = true;
+  document.getElementById('ruleChkMissingLn').checked = true;
+  document.getElementById('ruleChkNonGbk').checked = true;
+  document.getElementById('ruleChkTotalOverflow').checked = true;
+}
+
+async function saveWarnRules() {
+  const rules = {
+    check_max_chars: document.getElementById('ruleChkMaxChars').checked,
+    max_chars_per_line: Math.max(1, Math.min(200, parseInt(document.getElementById('ruleMaxChars').value, 10) || 25)),
+    check_max_lines: document.getElementById('ruleChkMaxLines').checked,
+    max_lines: Math.max(1, Math.min(20, parseInt(document.getElementById('ruleMaxLines').value, 10) || 3)),
+    check_missing_fn: document.getElementById('ruleChkMissingFn').checked,
+    check_missing_ln: document.getElementById('ruleChkMissingLn').checked,
+    check_non_gbk: document.getElementById('ruleChkNonGbk').checked,
+    check_total_overflow: document.getElementById('ruleChkTotalOverflow').checked,
+  };
+  const btn = document.getElementById('btnSaveRules');
+  btn.disabled = true; btn.textContent = t('btnSaving');
+  try {
+    const d = await api('/api/warn_rules', 'POST', { warn_rules: rules });
+    if (d.status) statusData = d.status;
+    closeModal('warnRulesModal');
+    toast(t('rulesSaved'));
+    renderStatusBar();
+    if (statusData && statusData.loaded) await fetchRows();
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = t('btnSaveBrand');
+  }
+}
+
+async function runAutoReflow() {
+  document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
+  if (!statusData || !statusData.loaded) { toast(t('toastLoadFirst')); return; }
+  if (editingId) await commitEdit(editingId, false);
+  try {
+    const d = await api('/api/reflow', 'POST', {});
+    if (d.status) statusData = d.status;
+    renderStatusBar();
+    await fetchRows();
+    if (d.warned_total === 0 || (d.reflowed === 0 && d.overflow_skipped === 0)) {
+      toast(t('reflowNone'));
+    } else if (d.overflow_skipped === 0 && d.other_warn_skipped === 0) {
+      toast(t('reflowToastOk')(d.reflowed));
+    } else {
+      showLog(t('reflowDoneTitle'), t('reflowReport')(d));
+    }
+  } catch (e) {
+    showLog(t('reflowErrTitle'), e.message);
+  }
+}
+
 async function openFolder() {
   document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
   try {
@@ -1099,7 +1872,11 @@ applyLang(curLang);
 (async () => {
   await refreshStatus(true);
   await loadTargets();
-  setInterval(() => refreshStatus(false), 1200);
+  await refreshLlmStatus(false);
+  setInterval(() => {
+    refreshStatus(false);
+    refreshLlmStatus(false);
+  }, 900);
 })();
 </script>
 </body>

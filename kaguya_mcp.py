@@ -33,7 +33,7 @@ import kaguya_kit as kk
 STUDIO_PORT = int(os.environ.get("KAGUYA_STUDIO_PORT", "18765"))
 STUDIO_BASE = f"http://127.0.0.1:{STUDIO_PORT}"
 SERVER_NAME = "kaguya-translator"
-SERVER_VERSION = "1.01"
+SERVER_VERSION = "1.02"
 
 # 若 Studio 未运行时的本地回退内存态
 _FALLBACK_STATE = None
@@ -70,12 +70,15 @@ def _get_fallback_state():
 def _rules_text(params: dict) -> str:
     fn = params.get("default_first_name") or "（无）"
     ln = params.get("default_last_name") or "（无）"
+    rules = kk.load_prefs().get("warn_rules", kk.DEFAULT_WARN_RULES)
+    mc = rules.get("max_chars_per_line", 25)
+    ml = rules.get("max_lines", 3)
     return (
         f"翻译规范：\n"
         f"1. 将日文译为自然流畅的简体中文，不要漏译、不要夹带日文解释。\n"
         f"2. 必须严格保留原文中的换行转义符 \\n（特别注意原文末尾有 \\n 时译文末尾也要保留）。\n"
         f"3. 占位符 {{FN}} 代表主角名字（默认：{fn}），{{LN}} 代表主角姓氏（默认：{ln}），必须原样保留不可删改。\n"
-        f"4. 单行建议不超过 34 个汉字，避免游戏对话框溢出；请使用常见 GBK 简体中文标点。\n"
+        f"4. 每条对白总行数不超过 {ml} 行、单行不超过 {mc} 个字符（超出将触发告警）；请使用常见 GBK 简体中文标点。\n"
         f"5. 提交时只需传纯中文内容（系统会自动包裹【】并做 GBK 安全清洗）。"
     )
 
@@ -159,7 +162,7 @@ TOOLS = [
     },
     {
         "name": "kaguya_check_quality",
-        "description": "执行译文质量体检，返回翻译进度、漏占位符、超长行、GBK 缺字等告警列表。",
+        "description": "执行译文质量体检，返回翻译进度、漏占位符、行数超框(≥4行)、超长行、GBK 缺字等告警列表。",
         "inputSchema": {
             "type": "object",
             "properties": {},

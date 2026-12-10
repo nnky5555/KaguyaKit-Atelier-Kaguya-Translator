@@ -32,10 +32,11 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 import kaguya_kit as kk
+import local_llm_translator as llt
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 18765
-APP_VERSION = "1.01"
+APP_VERSION = "1.02"
 UI_HTML_PATH = BUNDLE_DIR / "studio_ui.html"
 ICON_PATH = BUNDLE_DIR / "app_icon.ico"
 
@@ -61,31 +62,64 @@ def sanitize_gbk(s: str) -> str:
     return "".join(out)
 
 
-def _row_warnings(row: dict, default_fn: str, default_ln: str, lang: str = "zh") -> list[str]:
+def _row_warnings(
+    row: dict,
+    default_fn: str,
+    default_ln: str,
+    lang: str = "zh",
+    rules: dict | None = None,
+) -> list[str]:
     cn = row.get("cn", "")
     if not cn:
         return []
+    r = kk.normalize_warn_rules(rules)
     is_en = (lang == "en")
     warns = []
     jp = row.get("jp", "")
-    if "{FN}" in jp and "{FN}" not in cn:
+    if r["check_missing_fn"] and "{FN}" in jp and "{FN}" not in cn:
         warns.append("Missing {FN}" if is_en else "缺少 {FN}")
-    if "{LN}" in jp and "{LN}" not in cn:
+    if r["check_missing_ln"] and "{LN}" in jp and "{LN}" not in cn:
         warns.append("Missing {LN}" if is_en else "缺少 {LN}")
+
     txt = kk.unescape_tsv(cn).replace("{FN}", default_fn).replace("{LN}", default_ln)
-    for seg in txt.split("\n"):
-        if len(seg) > (60 if is_en else 36):
-            warns.append(f"Long line ({len(seg)} chars)" if is_en else f"单行较长({len(seg)}字)")
-            break
-    bad = []
-    for ch in txt:
-        try:
-            ch.encode("gbk")
-        except UnicodeEncodeError:
-            if ch not in kk.GBK_FALLBACK_MAP and ch not in bad:
-                bad.append(ch)
-    if bad:
-        warns.append(f"Non-GBK:{''.join(bad[:4])}" if is_en else f"GBK缺字:{''.join(bad[:4])}")
+    trimmed = txt[:-1] if txt.endswith("\n") else txt
+    lines = trimmed.split("\n")
+    max_lines = r["max_lines"]
+    max_chars = r["max_chars_per_line"]
+
+    if r["check_max_lines"] and len(lines) > max_lines:
+        warns.append(
+            f"Too many lines ({len(lines)}, max {max_lines})"
+            if is_en
+            else f"行数超限({len(lines)}行，上限{max_lines}行)"
+        )
+    if r["check_max_chars"]:
+        for seg in lines:
+            if len(seg) > max_chars:
+                warns.append(
+                    f"Long line ({len(seg)} chars, max {max_chars})"
+                    if is_en
+                    else f"单行超长({len(seg)}字，上限{max_chars}字)"
+                )
+                break
+    if r["check_total_overflow"]:
+        _, can_fit, total_len, cap = kk.reflow_tsv_text(cn, default_fn, default_ln, max_chars, max_lines)
+        if not can_fit:
+            warns.append(
+                f"Please increase max chars/line ({total_len}>{cap})"
+                if is_en
+                else f"请修改单行字符上限(共{total_len}字>{cap}字)"
+            )
+    if r["check_non_gbk"]:
+        bad = []
+        for ch in txt:
+            try:
+                ch.encode("gbk")
+            except UnicodeEncodeError:
+                if ch not in kk.GBK_FALLBACK_MAP and ch not in bad:
+                    bad.append(ch)
+        if bad:
+            warns.append(f"Non-GBK:{''.join(bad[:4])}" if is_en else f"GBK缺字:{''.join(bad[:4])}")
     return warns
 
 
@@ -111,6 +145,7 @@ class StudioState:
         self.in_native_dialog = False
         self.server_ref = None
         self.win_proc = None
+        self.local_llm = llt.LocalTranslationController(self, SCRIPT_DIR)
 
         # 启动时尝试自动加载最近工程
         last = kk.get_last_workdir()
@@ -128,6 +163,10 @@ class StudioState:
         self.closing_at = time.time()
 
     def request_shutdown(self):
+        try:
+            self.local_llm.stop_engine()
+        except Exception:
+            pass
         srv = self.server_ref
         if srv is not None:
             def _do():
@@ -162,18 +201,81 @@ class StudioState:
                 })
         return items
 
-    def set_prefs(self, lang: str | None = None, theme: str | None = None) -> dict:
+    def _recompute_all_warnings_unlocked(self):
+        if not self.workdir or not self.cfg:
+            return
+        cur_lang = self.prefs.get("lang", "zh")
+        rules = self.prefs.get("warn_rules")
+        fn = self.cfg.get("params", {}).get("default_first_name", "")
+        ln = self.cfg.get("params", {}).get("default_last_name", "")
+        for r in self.rows:
+            r["warns"] = _row_warnings(r, fn, ln, lang=cur_lang, rules=rules)
+
+    def set_prefs(self, lang: str | None = None, theme: str | None = None, warn_rules: dict | None = None) -> dict:
         with self.lock:
-            self.prefs = kk.save_prefs(lang=lang, theme=theme)
-            cur_lang = self.prefs.get("lang", "zh")
-            # 切换语言后即时刷新当前行的告警文案
-            if self.workdir and self.cfg:
-                fn = self.cfg.get("params", {}).get("default_first_name", "")
-                ln = self.cfg.get("params", {}).get("default_last_name", "")
-                for r in self.rows:
-                    r["warns"] = _row_warnings(r, fn, ln, lang=cur_lang)
+            self.prefs = kk.save_prefs(lang=lang, theme=theme, warn_rules=warn_rules)
+            self._recompute_all_warnings_unlocked()
             self._bump()
             return self.prefs
+
+    def auto_reflow_warned(self) -> dict:
+        """一键排版：仅处理当前有告警的译文，按单行字符上限依次排列；若总容量装不下则不修改并提示修改单行字符上限。"""
+        with self.lock:
+            is_en = self.prefs.get("lang") == "en"
+            if not self.workdir or not self.cfg:
+                raise RuntimeError("Please open a project first." if is_en else "请先载入一个汉化工程。")
+            rules = kk.normalize_warn_rules(self.prefs.get("warn_rules"))
+            max_chars = rules["max_chars_per_line"]
+            max_lines = rules["max_lines"]
+            cur_lang = self.prefs.get("lang", "zh")
+            fn = self.cfg.get("params", {}).get("default_first_name", "")
+            ln = self.cfg.get("params", {}).get("default_last_name", "")
+
+            warned_total = 0
+            reflowed = 0
+            overflow_skipped = 0
+            other_warn_skipped = 0
+            overflow_ids: list[str] = []
+
+            for r in self.rows:
+                if not r["cn"] or not r["warns"]:
+                    continue
+                warned_total += 1
+                txt = kk.unescape_tsv(r["cn"]).replace("{FN}", fn).replace("{LN}", ln)
+                trimmed = txt[:-1] if txt.endswith("\n") else txt
+                cur_lines = trimmed.split("\n")
+                needs_layout = (len(cur_lines) > max_lines) or any(len(seg) > max_chars for seg in cur_lines)
+                if not needs_layout:
+                    other_warn_skipped += 1
+                    continue
+
+                new_cn, can_fit, _, _ = kk.reflow_tsv_text(r["cn"], fn, ln, max_chars, max_lines)
+                if not can_fit:
+                    overflow_skipped += 1
+                    if len(overflow_ids) < 20:
+                        overflow_ids.append(r["id"])
+                    continue
+
+                if new_cn != r["cn"]:
+                    r["cn"] = new_cn
+                    r["warns"] = _row_warnings(r, fn, ln, lang=cur_lang, rules=rules)
+                    reflowed += 1
+
+            if reflowed > 0:
+                self.save_tsv_unlocked()
+                self._bump()
+
+            return {
+                "ok": True,
+                "warned_total": warned_total,
+                "reflowed": reflowed,
+                "overflow_skipped": overflow_skipped,
+                "other_warn_skipped": other_warn_skipped,
+                "overflow_ids": overflow_ids,
+                "max_chars": max_chars,
+                "max_lines": max_lines,
+                "rev": self.rev,
+            }
 
     def load_workdir(self, workdir: Path):
         with self.lock:
@@ -200,7 +302,7 @@ class StudioState:
                     "jp": r["jp"],
                     "cn": r["cn"],
                 }
-                item["warns"] = _row_warnings(item, fn, ln, lang=self.prefs.get("lang", "zh"))
+                item["warns"] = _row_warnings(item, fn, ln, lang=self.prefs.get("lang", "zh"), rules=self.prefs.get("warn_rules"))
                 rows.append(item)
                 id_map[tid] = idx
 
@@ -286,13 +388,26 @@ class StudioState:
             orig_exe = kk.get_backup_dir(self.workdir, self.cfg) / "Start.exe"
             chs_exe = self.workdir / "Start_chs.exe"
             if orig_exe.exists():
-                jp_title = self.cfg.get("params", {}).get("title", "")
-                kk.patch_start_exe_dynamic(orig_exe, chs_exe, jp_title, new_title)
+                params_cfg = self.cfg.get("params", {})
+                jp_title = params_cfg.get("title", "")
+                kk.patch_start_exe_dynamic(
+                    orig_exe,
+                    chs_exe,
+                    jp_title,
+                    new_title,
+                    default_first_name=params_cfg.get("default_first_name", ""),
+                    default_last_name=params_cfg.get("default_last_name", ""),
+                )
                 rebuilt = True
                 game_dir = kk.resolve_game_dir(self.workdir, self.cfg)
                 if game_dir.exists() and (game_dir / "Start_chs.exe").exists():
                     import shutil
                     shutil.copy2(chs_exe, game_dir / "Start_chs.exe")
+                    kk.fix_env_ini_default_name(
+                        game_dir,
+                        params_cfg.get("default_first_name", ""),
+                        params_cfg.get("default_last_name", ""),
+                    )
 
             self._bump()
             msg = (
@@ -355,7 +470,7 @@ class StudioState:
 
                 if row["cn"] != cn:
                     row["cn"] = cn
-                    row["warns"] = _row_warnings(row, fn, ln, lang=self.prefs.get("lang", "zh"))
+                    row["warns"] = _row_warnings(row, fn, ln, lang=self.prefs.get("lang", "zh"), rules=self.prefs.get("warn_rules"))
                     changed += 1
                 if row["warns"]:
                     warnings_out.append({"id": tid, "warns": row["warns"]})
@@ -382,6 +497,7 @@ class StudioState:
                 "cn_window_title": self.cfg.get("cn_window_title", ""),
                 "lang": self.prefs.get("lang", "zh"),
                 "theme": self.prefs.get("theme", "light"),
+                "warn_rules": kk.normalize_warn_rules(self.prefs.get("warn_rules")),
                 "params": self.cfg.get("params", {}),
                 "tsv_path": str(self.workdir / self.cfg["tsv_file"]) if self.workdir else "",
                 "total": total,
@@ -504,6 +620,21 @@ def pick_folder_native(initial_dir: str, lang: str = "zh") -> str:
     root.attributes("-topmost", True)
     title = "Select Atelier Kaguya Game or Project Folder" if lang == "en" else "选择竹子社游戏文件夹或汉化工程文件夹"
     chosen = filedialog.askdirectory(title=title, initialdir=initial_dir)
+    root.destroy()
+    return chosen or ""
+
+
+def pick_gguf_native(initial_dir: str, lang: str = "zh") -> str:
+    """唤起原生 Windows 文件选择对话框，用于导入本地 .gguf 模型。"""
+    import tkinter as tk
+    from tkinter import filedialog
+
+    root = tk.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)
+    title = "Select Local .gguf Model File" if lang == "en" else "选择本地 .gguf 模型文件"
+    ftypes = [("GGUF Model (*.gguf)", "*.gguf"), ("All Files (*.*)", "*.*")]
+    chosen = filedialog.askopenfilename(title=title, initialdir=initial_dir, filetypes=ftypes)
     root.destroy()
     return chosen or ""
 
@@ -645,6 +776,10 @@ def make_handler(state: StudioState):
                     self._send_json(state.get_untranslated_batch(offset=offset, limit=limit, context_lines=ctx))
                     return
 
+                if path == "/api/llm/status":
+                    self._send_json(state.local_llm.get_status())
+                    return
+
                 self._send_json({"error": "Not Found"}, 404)
             except Exception as e:
                 self._send_json({"error": str(e)}, 500)
@@ -665,8 +800,22 @@ def make_handler(state: StudioState):
                     return
 
                 if path == "/api/prefs":
-                    prefs = state.set_prefs(lang=body.get("lang"), theme=body.get("theme"))
+                    prefs = state.set_prefs(
+                        lang=body.get("lang"),
+                        theme=body.get("theme"),
+                        warn_rules=body.get("warn_rules"),
+                    )
                     self._send_json({"ok": True, "prefs": prefs, "status": state.get_summary()})
+                    return
+
+                if path == "/api/warn_rules":
+                    prefs = state.set_prefs(warn_rules=body.get("warn_rules", body))
+                    self._send_json({"ok": True, "warn_rules": prefs["warn_rules"], "status": state.get_summary()})
+                    return
+
+                if path == "/api/reflow":
+                    res = state.auto_reflow_warned()
+                    self._send_json({**res, "status": state.get_summary()})
                     return
 
                 if path == "/api/browse":
@@ -717,6 +866,61 @@ def make_handler(state: StudioState):
                         target = state.workdir or kk.KIT_DIR
                     open_folder_foreground(target)
                     self._send_json({"ok": True, "path": str(target)})
+                    return
+
+                if path == "/api/llm/start_engine":
+                    info = state.local_llm.start_engine_only(
+                        model_path=body.get("model_path", ""),
+                        ctx_size=int(body.get("ctx_size", 2048) or 2048),
+                    )
+                    self._send_json({"ok": True, "engine": info})
+                    return
+
+                if path == "/api/llm/stop_engine":
+                    st = state.local_llm.stop_engine()
+                    self._send_json({"ok": True, **st})
+                    return
+
+                if path == "/api/llm/start":
+                    st = state.local_llm.start_translation(body)
+                    self._send_json({"ok": True, **st})
+                    return
+
+                if path == "/api/llm/stop":
+                    st = state.local_llm.stop_translation()
+                    self._send_json({"ok": True, **st})
+                    return
+
+                if path == "/api/llm/deploy":
+                    lang = state.prefs.get("lang", "zh")
+                    st = state.local_llm.deployer.start_deploy(
+                        mirror_prefix=body.get("mirror_prefix", ""),
+                        lang=lang,
+                        force_model=bool(body.get("force_model", False)),
+                    )
+                    self._send_json({"ok": True, "deploy": st})
+                    return
+
+                if path == "/api/llm/deploy_cancel":
+                    st = state.local_llm.deployer.cancel()
+                    self._send_json({"ok": True, "deploy": st})
+                    return
+
+                if path == "/api/llm/import_model":
+                    lang = state.prefs.get("lang", "zh")
+                    src_path = (body.get("path") or "").strip()
+                    if not src_path:
+                        state.in_native_dialog = True
+                        try:
+                            src_path = pick_gguf_native(str(SCRIPT_DIR), lang=lang)
+                        finally:
+                            state.in_native_dialog = False
+                            state.touch_ui()
+                    if not src_path:
+                        self._send_json({"ok": True, "cancelled": True, "deploy": state.local_llm.deployer.get_status()})
+                        return
+                    st = state.local_llm.deployer.import_local_model(src_path, lang=lang)
+                    self._send_json({"ok": True, "deploy": st})
                     return
 
                 self._send_json({"error": "Not Found"}, 404)
