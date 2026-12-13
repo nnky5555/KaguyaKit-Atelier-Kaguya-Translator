@@ -31,7 +31,7 @@ https://github.com/user-attachments/assets/acf396e1-676c-400f-832d-a625bef0f561
 
 ### 第一步：下载并启动工作台
 
-1. 前往右侧 **[Releases](https://github.com/nnky5555/KaguyaKit-Atelier-Kaguya-Translator/releases)** 页面，在最新版（`v1.02`）附件中下载 **`KaguyaKit_v1.02.zip`**（约 12.9 MB）并解压到任意**非系统只读目录**（如桌面或文档文件夹）。
+1. 前往右侧 **[Releases](https://github.com/nnky5555/KaguyaKit-Atelier-Kaguya-Translator/releases)** 页面，在最新版（`v1.02`）附件中下载 **`KaguyaKit_v1.02.zip`**（约 12.9 MB）或 **`KaguyaKit_v1.02_Lite.zip`**（约 0.14 MB）并解压到任意**非系统只读目录**（如桌面或文档文件夹）。
    > 注：Release 页面中的 `KaguyaKit_LocalLLM_Engine_win64.zip` 与 `.part1` / `.part2` 是供软件内“一键部署”自动拉取的资源包，**普通用户无需手动下载**。
 2. 双击 **`KaguyaKit.exe`**，程序会自动弹出简洁独立的工作台窗口。
 
